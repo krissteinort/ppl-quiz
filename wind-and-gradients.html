@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wind Components and Gradients</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --text: #1d2330;
+    --muted: #6a7282;
+    --border: #dde1e7;
+    --accent: #2f6fde;
+    --good: #1f8a4c;
+    --bad: #c2412d;
+    --wind: #2f6fde;
+    --head: #1f8a4c;
+    --cross: #c96a12;
+    --ground: #d9dfcf;
+    --runway: #59606b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c;
+      --surface: #1e232b;
+      --text: #e6e9ee;
+      --muted: #949cab;
+      --border: #313844;
+      --accent: #6a9cf0;
+      --good: #4cbf7a;
+      --bad: #e8735f;
+      --wind: #6a9cf0;
+      --head: #4cbf7a;
+      --cross: #f0a050;
+      --ground: #2a3328;
+      --runway: #9aa2ae;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 36px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .c-wind { color: var(--wind); } .c-head { color: var(--head); } .c-cross { color: var(--cross); }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 999px; padding: 6px 16px; font: inherit; font-size: .9rem; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin: 12px 0; }
+  .rules { margin: 0; padding-left: 1.3em; }
+  .rules li { margin-bottom: 6px; }
+
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font: 13px system-ui, -apple-system, sans-serif; }
+
+  .sliders { display: grid; gap: 10px; margin-top: 12px; }
+  .sliders label { display: grid; grid-template-columns: 170px 1fr 90px; gap: 10px; align-items: center; font-size: .9rem; }
+  .sliders output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .readouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .readouts.four { grid-template-columns: repeat(4, 1fr); }
+  .readout { border: 1px solid var(--border); border-left-width: 4px; border-radius: 10px; padding: 10px 12px; font-size: .85rem; }
+  .readout.wind { border-left-color: var(--wind); } .readout.head { border-left-color: var(--head); } .readout.cross { border-left-color: var(--cross); }
+  .readout.plain { border-left-color: var(--accent); }
+  .readout .set { color: var(--muted); }
+  .readout .val { font-size: 1.35rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .readout .calc { color: var(--muted); font-size: .8rem; margin-top: 4px; }
+
+  .btn {
+    font: inherit; font-size: .85rem; padding: 4px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 8px 18px; font-size: .95rem; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+
+  .steps { margin: 8px 0 0; padding-left: 1.3em; }
+  .steps li { margin-bottom: 4px; }
+
+  /* Practice */
+  .pbar { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: center; font-size: .9rem; color: var(--muted); }
+  .pbar select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
+  .tally { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  .question { font-size: 1.1rem; margin: 6px 0 14px; }
+  .tag { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .answer-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .answer-row input {
+    font: inherit; font-size: 1.1rem; width: 9em; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  }
+  .options { display: grid; gap: 8px; }
+  .option {
+    text-align: left; font: inherit; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  }
+  .option .key { color: var(--muted); font-size: .8rem; margin-right: 8px; }
+  .option.right { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+  .option.wrong { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+  .feedback { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .verdict { font-weight: 700; }
+  .verdict.ok { color: var(--good); } .verdict.no { color: var(--bad); }
+  .trap { margin-top: 6px; font-size: .92rem; }
+
+  @media (max-width: 560px) {
+    .sliders label { grid-template-columns: 1fr 80px; }
+    .sliders label span { grid-column: 1 / -1; }
+    .readouts, .readouts.four { grid-template-columns: 1fr 1fr; }
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<script src="nav.js"></script>
+<main>
+  <h1>Wind components and gradients</h1>
+  <p class="sub">Splitting a wind into headwind and crosswind, turning height and distance into a gradient, angle or rate of descent, and flying glide paths of any angle.</p>
+  <p class="muted" style="font-size:.85rem;margin:-12px 0 16px">Working it on a flight computer? Try the <a href="crp5.html">CRP-5 drills</a>.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabWind" aria-selected="true">Wind</button>
+    <button class="tab" role="tab" id="tabGrad" aria-selected="false">Gradients</button>
+    <button class="tab" role="tab" id="tabPractice" aria-selected="false">Practise</button>
+  </div>
+
+  <!-- ============================================================ WIND -->
+  <section id="wind">
+    <h2>The one idea</h2>
+    <p>Only the <b>angle between the wind and the runway</b> matters. Split the wind into the part blowing straight along the
+      runway (<b class="c-head">headwind</b> or tailwind) and the part blowing across it (<b class="c-cross">crosswind</b>).</p>
+
+    <h2>Five steps that solve every wind question</h2>
+    <div class="panel">
+      <ol class="rules">
+        <li><b>Runway number × 10 = runway direction.</b> Runway 22 points 220°. Runway 04 points 040°.</li>
+        <li><b>Angle = wind direction − runway direction.</b> Ignore the sign for now. Wind 260° on runway 22: 260 − 220 = 40°.
+          Across north, count through 360: wind 020° on runway 34 (340°) is 40°.</li>
+        <li><b class="c-cross">Crosswind = wind × sin(angle).</b> <b class="c-head">Headwind = wind × cos(angle).</b>
+          No calculator? Use the clock code below.</li>
+        <li><b>Side:</b> if the wind direction is clockwise from the runway direction (bigger number, within 180°), it comes from the <b>right</b>.</li>
+        <li><b>Angle over 90°</b> means a <b>tailwind</b>. Use 180 − angle as the angle off the tail.</li>
+      </ol>
+    </div>
+
+    <h2>Explore</h2>
+    <p>The <b class="c-wind">blue arrow</b> is the wind. It splits into the <b class="c-cross">orange</b> crosswind and the <b class="c-head">green</b> headwind (or tailwind).
+      You are landing <i>up</i> the page.</p>
+    <div class="panel">
+      <svg id="windSvg" viewBox="0 0 700 380" role="img" aria-label="Runway seen from above with the wind vector split into headwind and crosswind components"></svg>
+      <div class="sliders">
+        <label><span>Runway</span><input type="range" id="wxRwy" min="1" max="36" step="1"><output id="wxRwyOut"></output></label>
+        <label><span>Wind direction (from)</span><input type="range" id="wxDir" min="10" max="360" step="10"><output id="wxDirOut"></output></label>
+        <label><span>Wind speed</span><input type="range" id="wxSpd" min="0" max="50" step="1"><output id="wxSpdOut"></output></label>
+      </div>
+      <div class="readouts">
+        <div class="readout wind"><div class="set">Angle off the runway</div><div class="val" id="wxAngle"></div><div class="calc" id="wxSide"></div></div>
+        <div class="readout cross"><div class="set">Crosswind</div><div class="val" id="wxCross"></div><div class="calc" id="wxCrossCalc"></div></div>
+        <div class="readout head"><div class="set" id="wxHeadLabel">Headwind</div><div class="val" id="wxHead"></div><div class="calc" id="wxHeadCalc"></div></div>
+      </div>
+      <ol class="steps" id="wxSteps"></ol>
+    </div>
+
+    <h2>The clock code (no calculator)</h2>
+    <p>Treat the angle as minutes past the hour. The fraction of the hour is the fraction of the wind that is crosswind.
+      From 60° on, it's all crosswind. For the headwind, use the <i>other</i> angle (90 − angle) on the same clock.</p>
+    <div class="panel">
+      <table id="clockTable">
+        <tr><th>Angle</th><th>Clock (fraction of the hour)</th><th>sin = <span class="c-cross">crosswind</span> share</th><th>cos = <span class="c-head">headwind</span> share</th></tr>
+      </table>
+      <p class="muted" style="margin:10px 0 0">The clock code runs a bit high between 40° and 60°. Your ULC bank uses it: wind 260/34 on runway 22
+        is 40° → ⅔ × 34 ≈ <b>23 kt</b> (exact: 34 × 0.64 = 21.9). If the options include both, choose the clock code answer.
+        The Practise tab accepts either.</p>
+    </div>
+
+    <h2>Things the exam likes to test</h2>
+    <div class="panel">
+      <ul class="rules">
+        <li>Winds from the <b>tower and ATIS</b> are <b>magnetic</b>, like runways, so you can use them as given. <b>METAR and TAF</b> winds are <b>true</b>.</li>
+        <li>For a crosswind limit, check the <b>gust</b> figure (330/15G25 → use 25).</li>
+        <li>Maximum crosswind limit: <i>wind = limit ÷ sin(angle)</i>. A 15 kt limit at 30° lets you accept 30 kt.</li>
+        <li>The maximum demonstrated crosswind in the POH is what was flown in certification. It is not a structural limit.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ======================================================= GRADIENTS -->
+  <section id="grad" hidden>
+    <h2>The one idea</h2>
+    <p>A gradient is <b>height ÷ distance</b>, with both in the same unit. Everything else is unit conversion.
+      The one number to know: <b>1 NM = 6,076 ft</b>. For mental maths, use 6,000.</p>
+
+    <h2>Five rules</h2>
+    <div class="panel">
+      <ol class="rules">
+        <li><b>Feet per NM</b> = height ÷ distance in NM. 1,560 ft at 4.6 NM → 339 ft/NM.</li>
+        <li><b>Percent</b> = ft/NM ÷ 60 (exactly ÷ 60.76). 339 ÷ 60 ≈ 5.6%.</li>
+        <li><b>Degrees</b> ≈ ft/NM ÷ 100 (the 1-in-60 rule: 1° ≈ 100 ft per NM). 339 ÷ 100 ≈ 3.4°. Exact: 3.2°.</li>
+        <li><b>Anchor:</b> 3° ≈ 300 ft/NM ≈ 5%. Check every answer against this.</li>
+        <li><b>Rate of descent</b> = ft/NM × NM per minute (GS ÷ 60). Shortcuts: <b>ROD ≈ gradient % × GS</b>,
+          and on a 3° path <b>ROD ≈ GS × 5</b>.</li>
+      </ol>
+    </div>
+
+    <h2>Explore</h2>
+    <p>Set up for your example: 1,560 ft AGL, 4.6 NM from touchdown. The dashed line is a reference glide path (3° unless you change it). The vertical scale is exaggerated.</p>
+    <div class="panel">
+      <svg id="gradSvg" viewBox="0 0 700 290" role="img" aria-label="Side view of an aircraft descending to the touchdown point, with a 3 degree reference path"></svg>
+      <div class="sliders">
+        <label><span>Height above touchdown</span><input type="range" id="gxH" min="100" max="3000" step="10"><output id="gxHOut"></output></label>
+        <label><span>Distance to touchdown</span><input type="range" id="gxD" min="0.5" max="10" step="0.1"><output id="gxDOut"></output></label>
+        <label><span>Groundspeed</span><input type="range" id="gxGs" min="50" max="160" step="5"><output id="gxGsOut"></output></label>
+        <label><span>Reference glide path</span><input type="range" id="gxRef" min="2" max="7" step="0.1"><output id="gxRefOut"></output></label>
+      </div>
+      <div class="readouts four">
+        <div class="readout plain"><div class="set">Feet per NM</div><div class="val" id="gxFtNm"></div></div>
+        <div class="readout plain"><div class="set">Gradient</div><div class="val" id="gxPct"></div><div class="calc" id="gxPctCalc"></div></div>
+        <div class="readout plain"><div class="set">Angle</div><div class="val" id="gxDeg"></div><div class="calc" id="gxDegCalc"></div></div>
+        <div class="readout plain"><div class="set">Rate of descent</div><div class="val" id="gxRod"></div><div class="calc" id="gxRodCalc"></div></div>
+      </div>
+      <ol class="steps" id="gxSteps"></ol>
+    </div>
+
+    <h2>Conversion table</h2>
+    <div class="panel">
+      <table id="convTable">
+        <tr><th>ft per NM</th><th>Gradient %</th><th>Angle</th><th>ROD at 70 kt</th><th>ROD at 90 kt</th><th>ROD at 120 kt</th></tr>
+      </table>
+    </div>
+
+    <h2>Glide paths</h2>
+    <p>A glide path is a gradient given as an angle. <b>3°</b> is the standard for ILS and PAPI. Terrain or obstacles force steeper ones at
+      some aerodromes: London City uses 5.5°, and EASA treats <b>4.5° or more</b> as a steep approach that needs a specific approval.</p>
+    <div class="panel">
+      <ol class="rules">
+        <li><b>ft per NM ≈ angle × 100</b> (1-in-60 rule). 3° → 300, 3.5° → 350, 5.5° → 550. Exact is about angle × 106.</li>
+        <li><b>Height on the path</b> = ft/NM × distance. For the altitude on QNH, add the threshold elevation.</li>
+        <li><b>Rate of descent</b> = ft/NM × GS ÷ 60. For 3° that's GS × 5. For any other angle, scale it: <b>GS × 5 × angle ÷ 3</b>
+          (4.5° at 80 kt: 400 × 1.5 = 600 ft/min).</li>
+        <li><b>Angle from a rate:</b> ft/NM = ROD ÷ (GS ÷ 60), then ÷ 100.</li>
+        <li><b>Wind changes the rate, not the angle.</b> More headwind → lower GS → descend slower. The rate scales with groundspeed.</li>
+      </ol>
+      <p class="muted" style="margin:10px 0 0">PAPI: two white and two red = on the path. More white = high, more red = low (four red: well below).</p>
+    </div>
+    <div class="panel">
+      <table id="glideTable">
+        <tr><th>Angle</th><th>ft/NM (×100)</th><th>ft/NM exact</th><th>Gradient</th><th>ROD 70 kt</th><th>ROD 90 kt</th><th>ROD 120 kt</th></tr>
+      </table>
+      <p class="muted" style="margin:10px 0 0">Rates use the exact ft/NM. With the ×100 rule they come out about 6% lower. The Practise tab accepts both.</p>
+    </div>
+
+    <h2>Descent planning</h2>
+    <div class="panel">
+      <ol class="rules">
+        <li><b>Height to lose</b> = start − target (for flight levels, × 100 to get feet).</li>
+        <li><b>Time</b> = height to lose ÷ rate of descent.</li>
+        <li><b>Distance</b> = time × GS ÷ 60. If the target is "X NM before the beacon", add X.</li>
+      </ol>
+      <p class="muted" style="margin:10px 0 0">Bank example: 7,000 → 1,000 ft, 6 NM before the VOR, GS 180, ROD 1,000. 6,000 ft ÷ 1,000 = 6 min. 6 min × 3 NM/min = 18 NM. 18 + 6 = <b>24 NM</b>.</p>
+    </div>
+  </section>
+
+  <!-- ========================================================= PRACTICE -->
+  <section id="practice" hidden>
+    <div class="pbar">
+      <label>Topic
+        <select id="pTopic">
+          <option value="all">everything</option>
+          <option value="wind">wind components</option>
+          <option value="grad">gradients and descent</option>
+          <option value="glide">glide paths</option>
+          <option value="concept">concepts only</option>
+        </select>
+      </label>
+      <label>Answer
+        <select id="pFormat">
+          <option value="type">type the number</option>
+          <option value="mc">pick from 4 (exam style)</option>
+        </select>
+      </label>
+      <span id="pScore">0 / 0 correct</span>
+    </div>
+    <div class="tally" id="pTally"></div>
+    <div class="panel">
+      <div class="tag" id="pTag"></div>
+      <div class="question" id="pQuestion"></div>
+      <div class="answer-row" id="pNumeric">
+        <input id="pInput" inputmode="decimal" autocomplete="off" placeholder="your answer">
+        <span id="pUnit" class="muted"></span>
+        <button class="btn primary" id="pCheck">Check</button>
+      </div>
+      <div class="options" id="pOptions"></div>
+      <div class="feedback" id="pFeedback" hidden>
+        <div class="verdict" id="pVerdict"></div>
+        <div class="trap" id="pTrap"></div>
+        <ol class="steps" id="pSteps"></ol>
+        <div style="margin-top:14px"><button class="btn primary" id="pNext">Next question</button></div>
+      </div>
+    </div>
+    <p class="muted">Wind: exact (sin/cos) and clock-code answers are both accepted. Gradients: answers using 1 NM = 6,076 ft and the 6,000 ft
+      shortcut are both accepted, as is the 1-in-60 rule (1° ≈ 100 ft/NM) for angles and glide paths. Enter checks, Enter again for the next question; 1–4 picks an option.</p>
+  </section>
+</main>
+
+<script>
+const NM_FT = 6076.12
+const FT_NM_3DEG = Math.tan(3 * Math.PI / 180) * NM_FT
+const $ = id => document.getElementById(id)
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
+const pick = a => a[Math.floor(Math.random() * a.length)]
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(p => p[1])
+const SVG = "http://www.w3.org/2000/svg"
+const rad = d => d * Math.PI / 180
+const sinD = d => Math.sin(rad(d))
+const cosD = d => Math.cos(rad(d))
+const atanDeg = x => Math.atan(x) * 180 / Math.PI
+const num = (v, dp = 0) => v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })
+const rwyNum = n => String(n).padStart(2, "0")
+const dir3 = d => String(((d % 360) + 360) % 360 || 360).padStart(3, "0")
+const fl = f => "FL" + String(f).padStart(3, "0")
+const norm180 = d => ((d % 360) + 540) % 360 - 180
+const recipOf = r => r > 18 ? r - 18 : r + 18
+const sideName = s => s > 0 ? "right" : "left"
+const ftNmAt = a => Math.tan(rad(a)) * NM_FT
+const ang = a => `${num(a, a % 1 ? 1 : 0)}°`
+const GLIDE_ANGLES = [3, 3, 3, 3, 2.5, 3.2, 3.5, 4, 4.5, 5, 5.5, 6]
+const glideTag = a => `${ang(a)} glide path`
+const glideRuleLine = a => `${ang(a)} ≈ ${num(a * 100)} ft per NM (1-in-60 rule: 1° ≈ 100 ft/NM). Exact: tan ${ang(a)} × 6,076 = ${num(ftNmAt(a))} ft/NM.`
+const TOPIC_NAMES = { wind: "Wind", grad: "Gradients", glide: "Glide paths" }
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(SVG, tag)
+  for (const k in attrs) e.setAttribute(k, attrs[k])
+  if (text !== undefined) e.textContent = text
+  return e
+}
+
+function arrowDefs(svg, colours) {
+  const defs = el("defs", {})
+  for (const c of colours) {
+    const m = el("marker", { id: "arrow-" + c, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" })
+    m.appendChild(el("path", { d: "M0,0 L10,5 L0,10 z", fill: `var(--${c})` }))
+    defs.appendChild(m)
+  }
+  svg.appendChild(defs)
+}
+
+// ------------------------------------------------------------ clock code
+const CLOCK_NAMES = { 0: "0", 10: "1/6", 15: "1/4", 20: "1/3", 30: "1/2", 40: "2/3", 45: "3/4", 50: "5/6" }
+const clockFrac = a => a >= 60 ? 1 : a / 60
+const clockName = a => a >= 60 ? "all" : (CLOCK_NAMES[a] || `${a}/60`)
+
+function clockLine(angle, spd, what, prefix) {
+  const head = prefix ? prefix + " " : ""
+  if (angle >= 60) return `${head}Clock code: ${angle}° is 60 or more, so all of it: ${spd} kt ${what}.`
+  return `${head}Clock code: ${angle}° = ${angle} minutes = ${clockName(angle)} of the hour → ${spd} × ${clockName(angle)} ≈ ${num(spd * clockFrac(angle), 1)} kt ${what}.`
+}
+
+// ------------------------------------------------------------------ tabs
+const TABS = ["wind", "grad", "practice"]
+const TAB_BUTTONS = { wind: "tabWind", grad: "tabGrad", practice: "tabPractice" }
+function showTab(name) {
+  for (const t of TABS) {
+    $(t).hidden = t !== name
+    $(TAB_BUTTONS[t]).setAttribute("aria-selected", String(t === name))
+  }
+  if (name === "practice" && !current) nextQuestion()
+}
+$("tabWind").onclick = () => showTab("wind")
+$("tabGrad").onclick = () => showTab("grad")
+$("tabPractice").onclick = () => showTab("practice")
+
+// ----------------------------------------------------------- wind explorer
+const wx = { rwy: 22, dir: 260, spd: 34 }
+
+function windSteps(rwy, dir, spd) {
+  const hdg = rwy * 10
+  const rel = norm180(dir - hdg)
+  const a = Math.abs(rel)
+  const side = rel > 0 ? "right" : "left"
+  const steps = [`Runway ${rwyNum(rwy)} points ${dir3(hdg)}°. The wind is from ${dir3(dir)}°.`]
+  if (a === 0) {
+    steps.push(`They are the same: the wind blows straight down the runway. All ${spd} kt is headwind, no crosswind.`)
+    return steps
+  }
+  if (a === 180) {
+    steps.push(`The wind is from straight behind: all ${spd} kt is tailwind, no crosswind.`)
+    return steps
+  }
+  steps.push(`Angle between them: ${a}°, from the ${side} (the wind direction is ${rel > 0 ? "clockwise" : "anticlockwise"} of the runway).`)
+  if (a <= 90) {
+    steps.push(`Crosswind = ${spd} × sin ${a}° = ${spd} × ${sinD(a).toFixed(2)} = <b>${num(spd * sinD(a), 1)} kt</b>. ` + clockLine(a, spd, "crosswind"))
+    steps.push(`Headwind = ${spd} × cos ${a}° = ${spd} × ${cosD(a).toFixed(2)} = <b>${num(spd * cosD(a), 1)} kt</b>. ` + clockLine(90 - a, spd, "headwind", `(90 − ${a} = ${90 - a}°)`))
+  } else {
+    const t = 180 - a
+    steps.push(`Over 90°, so it's a tailwind. Angle off the tail: 180 − ${a} = ${t}°.`)
+    steps.push(`Crosswind = ${spd} × sin ${t}° = <b>${num(spd * sinD(t), 1)} kt</b>. Tailwind = ${spd} × cos ${t}° = <b>${num(spd * cosD(t), 1)} kt</b>.`)
+  }
+  return steps
+}
+
+function drawWind() {
+  const svg = $("windSvg")
+  svg.innerHTML = ""
+  arrowDefs(svg, ["wind", "head", "cross", "muted"])
+  const cx = 350, cy = 200, k = 3
+  const hdg = wx.rwy * 10
+  const rel = norm180(wx.dir - hdg)
+  const a = Math.abs(rel)
+
+  svg.appendChild(el("rect", { x: cx - 26, y: 16, width: 52, height: 348, rx: 3, fill: "var(--runway)", opacity: 0.3 }))
+  svg.appendChild(el("line", { x1: cx, y1: 64, x2: cx, y2: 318, stroke: "var(--surface)", "stroke-width": 2, "stroke-dasharray": "14 10" }))
+  svg.appendChild(el("text", { x: cx, y: 350, "text-anchor": "middle", "font-weight": 700, fill: "var(--text)" }, rwyNum(wx.rwy)))
+  svg.appendChild(el("text", { x: cx, y: 30, "text-anchor": "middle", "font-weight": 700, fill: "var(--text)", transform: `rotate(180 ${cx} 26)` }, rwyNum(recipOf(wx.rwy))))
+  svg.appendChild(el("line", { x1: 420, y1: 360, x2: 420, y2: 310, stroke: "var(--muted)", "stroke-width": 2, "marker-end": "url(#arrow-muted)" }))
+  svg.appendChild(el("text", { x: 430, y: 345, fill: "var(--muted)" }, `landing direction ${dir3(hdg)}°`))
+
+  // North arrow: the page's "up" is the runway direction, so north sits at −hdg.
+  const nx = 70, ny = 64
+  svg.appendChild(el("circle", { cx: nx, cy: ny, r: 30, fill: "none", stroke: "var(--border)" }))
+  svg.appendChild(el("line", { x1: nx, y1: ny, x2: nx + 24 * Math.sin(rad(-hdg)), y2: ny - 24 * Math.cos(rad(-hdg)), stroke: "var(--muted)", "stroke-width": 2, "marker-end": "url(#arrow-muted)" }))
+  svg.appendChild(el("text", { x: nx + 42 * Math.sin(rad(-hdg)), y: ny - 42 * Math.cos(rad(-hdg)) + 4, "text-anchor": "middle", fill: "var(--muted)", "font-weight": 700 }, "N"))
+
+  if (wx.spd === 0) {
+    svg.appendChild(el("text", { x: cx + 60, y: cy, fill: "var(--wind)", "font-weight": 700 }, "Calm"))
+    return
+  }
+  const L = wx.spd * k
+  const sx = cx + L * Math.sin(rad(rel)), sy = cy - L * Math.cos(rad(rel))
+  const cross = wx.spd * Math.abs(Math.sin(rad(rel)))
+  const along = wx.spd * Math.cos(rad(rel))
+  if (Math.abs(sx - cx) > 3) {
+    svg.appendChild(el("line", { x1: sx, y1: sy, x2: cx, y2: sy, stroke: "var(--cross)", "stroke-width": 3, "marker-end": "url(#arrow-cross)" }))
+    svg.appendChild(el("text", { x: (sx + cx) / 2, y: sy + (along >= 0 ? -10 : 22), "text-anchor": "middle", fill: "var(--cross)", "font-weight": 700 }, `${num(cross, 1)} kt cross`))
+  }
+  if (Math.abs(sy - cy) > 3) {
+    svg.appendChild(el("line", { x1: cx, y1: sy, x2: cx, y2: cy, stroke: "var(--head)", "stroke-width": 3, "marker-end": "url(#arrow-head)" }))
+    const left = rel > 0
+    svg.appendChild(el("text", { x: cx + (left ? -34 : 34), y: (sy + cy) / 2 + 4, "text-anchor": left ? "end" : "start", fill: "var(--head)", "font-weight": 700 }, `${num(Math.abs(along), 1)} kt ${along >= 0 ? "head" : "tail"}`))
+  }
+  svg.appendChild(el("line", { x1: sx, y1: sy, x2: cx, y2: cy, stroke: "var(--wind)", "stroke-width": 3, "marker-end": "url(#arrow-wind)" }))
+  svg.appendChild(el("circle", { cx: sx, cy: sy, r: 4, fill: "var(--wind)" }))
+  const right = sx >= cx
+  svg.appendChild(el("text", { x: sx + (right ? 10 : -10), y: sy + (sy < cy ? -8 : 18), "text-anchor": right ? "start" : "end", fill: "var(--wind)", "font-weight": 700 }, `${dir3(wx.dir)}° / ${wx.spd} kt`))
+  if (a > 0 && a < 180) {
+    svg.appendChild(el("text", { x: right ? 690 : 10, y: 30, "text-anchor": right ? "end" : "start", fill: "var(--muted)" }, `${a}° off the runway, from the ${right ? "right" : "left"}`))
+  }
+}
+
+function updateWind() {
+  wx.rwy = +$("wxRwy").value
+  wx.dir = +$("wxDir").value
+  wx.spd = +$("wxSpd").value
+  $("wxRwyOut").textContent = `${rwyNum(wx.rwy)} (${dir3(wx.rwy * 10)}°)`
+  $("wxDirOut").textContent = `${dir3(wx.dir)}°`
+  $("wxSpdOut").textContent = `${wx.spd} kt`
+  const rel = norm180(wx.dir - wx.rwy * 10)
+  const a = Math.abs(rel)
+  const offAxis = a <= 90 ? a : 180 - a
+  const cross = wx.spd * sinD(offAxis), along = wx.spd * cosD(a)
+  $("wxAngle").textContent = `${a}°`
+  $("wxSide").textContent = a === 0 || a === 180 || wx.spd === 0 ? "straight along the runway" : `from the ${rel > 0 ? "right" : "left"}`
+  $("wxCross").textContent = `${num(cross, 1)} kt`
+  $("wxCrossCalc").textContent = `clock: ${clockName(offAxis)} × ${wx.spd} ≈ ${num(wx.spd * clockFrac(offAxis), 1)}`
+  $("wxHeadLabel").textContent = along >= -0.001 ? "Headwind" : "Tailwind"
+  $("wxHead").textContent = `${num(Math.abs(along), 1)} kt`
+  $("wxHeadCalc").textContent = `clock: ${clockName(90 - offAxis)} × ${wx.spd} ≈ ${num(wx.spd * clockFrac(90 - offAxis), 1)}`
+  $("wxSteps").innerHTML = wx.spd === 0 ? "<li>Calm: no components.</li>" : windSteps(wx.rwy, wx.dir, wx.spd).map(s => `<li>${s}</li>`).join("")
+  drawWind()
+}
+
+function buildClockTable() {
+  const rows = [10, 20, 30, 40, 45, 50, 60, 70, 80, 90].map(a =>
+    `<tr><td>${a}°</td><td>${a >= 60 ? "all (60 min or more)" : `${a} min = ${clockName(a)} (${clockFrac(a).toFixed(2)})`}</td>` +
+    `<td>${sinD(a).toFixed(2)}</td><td>${cosD(a).toFixed(2)}</td></tr>`)
+  $("clockTable").insertAdjacentHTML("beforeend", rows.join(""))
+}
+
+// ------------------------------------------------------- gradient explorer
+const gx = { h: 1560, d: 4.6, gs: 80, ref: 3 }
+
+function gradMaths(h, d) {
+  const ft = d * NM_FT
+  return {
+    ft,
+    ftnm: h / d,
+    pct: h / ft * 100,
+    pctRule: h / d / 60,
+    deg: atanDeg(h / ft),
+    degRule: h / d / 100,
+  }
+}
+
+function drawGrad() {
+  const svg = $("gradSvg")
+  svg.innerHTML = ""
+  arrowDefs(svg, ["muted", "accent"])
+  const g0 = 236, tdx = 630, xs = 54, ys = 200 / 3200
+  svg.appendChild(el("rect", { x: 0, y: g0, width: 700, height: 54, fill: "var(--ground)" }))
+  svg.appendChild(el("line", { x1: tdx - 10, y1: g0, x2: 700, y2: g0, stroke: "var(--runway)", "stroke-width": 6 }))
+  svg.appendChild(el("text", { x: tdx, y: g0 + 46, "text-anchor": "middle", fill: "var(--muted)" }, "touchdown"))
+
+  const leftNm = (tdx - 30) / xs
+  const refFt = ftNmAt(gx.ref)
+  svg.appendChild(el("line", { x1: tdx, y1: g0, x2: 30, y2: g0 - refFt * leftNm * ys, stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "6 6" }))
+  const lx = Math.max(120, tdx - (g0 - 30) / (refFt * ys) * xs + 20), ly = g0 - refFt * ((tdx - lx) / xs) * ys
+  svg.appendChild(el("text", { x: lx, y: ly - 10, fill: "var(--muted)", transform: `rotate(${(Math.atan2(refFt * ys, xs) * 180 / Math.PI).toFixed(1)} ${lx} ${ly})` }, `${ang(gx.ref)} path ≈ ${num(refFt)} ft/NM`))
+
+  const ax = tdx - gx.d * xs, ay = g0 - gx.h * ys
+  svg.appendChild(el("line", { x1: ax, y1: ay, x2: tdx, y2: g0, stroke: "var(--accent)", "stroke-width": 3 }))
+  svg.appendChild(el("line", { x1: ax, y1: ay, x2: ax, y2: g0, stroke: "var(--text)", "stroke-width": 1, "stroke-dasharray": "3 4" }))
+  svg.appendChild(el("circle", { cx: ax, cy: ay, r: 6, fill: "var(--accent)" }))
+  svg.appendChild(el("text", { x: ax + (ax < 120 ? 8 : -8), y: (ay + g0) / 2, "text-anchor": ax < 120 ? "start" : "end", fill: "var(--text)", "font-weight": 700 }, `${num(gx.h)} ft`))
+  svg.appendChild(el("line", { x1: ax, y1: g0 + 18, x2: tdx, y2: g0 + 18, stroke: "var(--muted)", "stroke-width": 1.5, "marker-start": "url(#arrow-muted)", "marker-end": "url(#arrow-muted)" }))
+  svg.appendChild(el("text", { x: (ax + tdx) / 2, y: g0 + 38, "text-anchor": "middle", fill: "var(--text)", "font-weight": 700 }, `${num(gx.d, 1)} NM = ${num(gx.d * NM_FT)} ft`))
+}
+
+function updateGrad() {
+  gx.h = +$("gxH").value
+  gx.d = +$("gxD").value
+  gx.gs = +$("gxGs").value
+  gx.ref = +$("gxRef").value
+  $("gxRefOut").textContent = ang(gx.ref)
+  $("gxHOut").textContent = `${num(gx.h)} ft`
+  $("gxDOut").textContent = `${num(gx.d, 1)} NM`
+  $("gxGsOut").textContent = `${gx.gs} kt`
+  const m = gradMaths(gx.h, gx.d)
+  const rod = m.ftnm * gx.gs / 60
+  $("gxFtNm").textContent = num(m.ftnm)
+  $("gxPct").textContent = `${num(m.pct, 1)} %`
+  $("gxPctCalc").textContent = `÷ 60 rule: ${num(m.pctRule, 1)} %`
+  $("gxDeg").textContent = `${num(m.deg, 1)}°`
+  $("gxDegCalc").textContent = `1-in-60: ${num(m.degRule, 1)}°`
+  $("gxRod").textContent = `${num(rod)} fpm`
+  $("gxRodCalc").textContent = `% × GS: ${num(m.pct * gx.gs)}`
+  $("gxSteps").innerHTML = [
+    `Distance in feet: ${num(gx.d, 1)} × 6,076 = ${num(m.ft)} ft.`,
+    `Gradient = ${num(gx.h)} ÷ ${num(m.ft)} = ${(m.pct / 100).toFixed(4)} = <b>${num(m.pct, 2)} %</b>.`,
+    `Feet per NM: ${num(gx.h)} ÷ ${num(gx.d, 1)} = <b>${num(m.ftnm)} ft/NM</b>. Mental maths: ${num(m.ftnm)} ÷ 60 ≈ ${num(m.pctRule, 1)} %.`,
+    `Angle: arctan ${(m.pct / 100).toFixed(4)} = <b>${num(m.deg, 2)}°</b>. 1-in-60 rule: ${num(m.ftnm)} ÷ 100 ≈ ${num(m.degRule, 1)}°.`,
+    `At ${gx.gs} kt you cover ${num(gx.gs / 60, 2)} NM a minute: ${num(m.ftnm)} × ${num(gx.gs / 60, 2)} = <b>${num(rod)} ft/min</b>.`,
+    `Compare: a ${ang(gx.ref)} path at ${num(gx.d, 1)} NM is ${num(ftNmAt(gx.ref) * gx.d)} ft, flown at ${num(ftNmAt(gx.ref) * gx.gs / 60)} ft/min at ${gx.gs} kt. You are ${gx.h > ftNmAt(gx.ref) * gx.d ? "above it (steeper)" : "below it (shallower)"}.`,
+  ].map(s => `<li>${s}</li>`).join("")
+  drawGrad()
+}
+
+function buildConvTable() {
+  const rows = [150, 200, 250, 300, FT_NM_3DEG, 400, 500, 600].map(f => {
+    const pct = f / NM_FT * 100
+    const label = f === FT_NM_3DEG ? `${num(f)} (3°)` : num(f)
+    return `<tr><td>${label}</td><td>${num(pct, 1)} %</td><td>${num(atanDeg(f / NM_FT), 1)}°</td>` +
+      [70, 90, 120].map(gs => `<td>${num(f * gs / 60)} fpm</td>`).join("") + "</tr>"
+  })
+  $("convTable").insertAdjacentHTML("beforeend", rows.join(""))
+}
+
+function buildGlideTable() {
+  const rows = [2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6].map(a => {
+    const f = ftNmAt(a)
+    return `<tr><td>${ang(a)}</td><td>${num(a * 100)}</td><td>${num(f)}</td><td>${num(f / NM_FT * 100, 1)} %</td>` +
+      [70, 90, 120].map(gs => `<td>${num(f * gs / 60)} fpm</td>`).join("") + "</tr>"
+  })
+  $("glideTable").insertAdjacentHTML("beforeend", rows.join(""))
+}
+
+// =================================================================== PRACTICE
+// Numeric generators return { answers: [exact, rule-of-thumb...], tol, traps }.
+// Any value from min(answers) − tol to max(answers) + tol is accepted.
+// Traps are the answers common mistakes give. They become the wrong options in exam mode.
+
+function windCase(angles) {
+  const rwy = ri(1, 36), a = pick(angles), side = pick([-1, 1])
+  return { rwy, hdg: rwy * 10, a, side, dir: rwy * 10 + side * a, spd: ri(8, 35) }
+}
+
+const WIND_ANGLES = [10, 20, 30, 40, 50, 60, 70, 80]
+
+const GENERATORS = [
+  function crosswind() {
+    const c = windCase(WIND_ANGLES)
+    const x = c.spd * sinD(c.a)
+    return {
+      topic: "wind", tag: "Crosswind component", unit: "kt", dp: 0, tol: 1,
+      answers: [x, c.spd * clockFrac(c.a)],
+      text: `Tower reports wind ${dir3(c.dir)}° ${c.spd} kt. What is the crosswind component for runway ${rwyNum(c.rwy)}?`,
+      traps: [
+        { v: c.spd * cosD(c.a), why: "used cos instead of sin, which gives the headwind" },
+        { v: c.spd, why: "took the whole wind as crosswind" },
+        { v: c.spd * c.a / 90, why: "scaled the angle in a straight line (angle ÷ 90)" },
+        { v: c.spd * sinD(Math.min(c.a + 10, 90)), why: "worked with an angle 10° too big" },
+      ],
+      steps: windSteps(c.rwy, c.dir, c.spd),
+    }
+  },
+
+  function headwind() {
+    const c = windCase(WIND_ANGLES)
+    return {
+      topic: "wind", tag: "Headwind component", unit: "kt", dp: 0, tol: 1,
+      answers: [c.spd * cosD(c.a), c.spd * clockFrac(90 - c.a)],
+      text: `ATIS wind ${dir3(c.dir)}° ${c.spd} kt, runway in use ${rwyNum(c.rwy)}. What is the headwind component?`,
+      traps: [
+        { v: c.spd * sinD(c.a), why: "used sin instead of cos, which gives the crosswind" },
+        { v: c.spd, why: "took the whole wind as headwind" },
+        { v: c.spd * (1 - c.a / 90), why: "scaled the angle in a straight line" },
+      ],
+      steps: windSteps(c.rwy, c.dir, c.spd),
+    }
+  },
+
+  function tailwind() {
+    const c = windCase([100, 110, 120, 130, 140, 150, 160])
+    const t = 180 - c.a
+    return {
+      topic: "wind", tag: "Tailwind component", unit: "kt", dp: 0, tol: 1,
+      answers: [c.spd * cosD(t), c.spd * clockFrac(90 - t)],
+      text: `Wind ${dir3(c.dir)}° ${c.spd} kt. You take off from runway ${rwyNum(c.rwy)}. What is the tailwind component?`,
+      traps: [
+        { v: c.spd * sinD(t), why: "worked out the crosswind instead" },
+        { v: c.spd, why: "took the whole wind as tailwind" },
+        { v: c.spd * (1 - t / 90), why: "scaled the angle in a straight line" },
+      ],
+      steps: windSteps(c.rwy, c.dir, c.spd).concat([clockLine(90 - t, c.spd, "tailwind", `(90 − ${t} = ${90 - t}°)`)]),
+    }
+  },
+
+  function maxWind() {
+    const rwy = ri(1, 36), a = pick([20, 30, 40, 50, 60, 70]), side = pick([-1, 1]), lim = pick([12, 15, 17, 20, 25])
+    const dir = rwy * 10 + side * a
+    const v = lim / sinD(a)
+    return {
+      topic: "wind", tag: "Crosswind limit", unit: "kt", dp: 0, tol: 1,
+      answers: [v, lim / clockFrac(a)],
+      text: `Your aircraft's maximum demonstrated crosswind is ${lim} kt. The wind is from ${dir3(dir)}°. What is the highest wind speed you can accept on runway ${rwyNum(rwy)}?`,
+      traps: [
+        { v: lim * sinD(a), why: "multiplied by sin instead of dividing" },
+        { v: lim / cosD(a), why: "divided by cos instead of sin" },
+        { v: lim, why: "took the limit itself, which is only right at 90°" },
+      ],
+      steps: [
+        `Runway ${rwyNum(rwy)} = ${dir3(rwy * 10)}°, wind from ${dir3(dir)}°: angle ${a}°.`,
+        `Crosswind = wind × sin(angle), so turn it round: wind = crosswind ÷ sin(angle).`,
+        `${lim} ÷ sin ${a}° = ${lim} ÷ ${sinD(a).toFixed(2)} = <b>${num(v, 1)} kt</b>.`,
+        a >= 60 ? `Clock code: ${a}° is 60 or more, so the wind can't exceed the limit itself: ${lim} kt.` :
+          `Clock code: ${a}° → ${clockName(a)}, so ${lim} ÷ ${clockName(a)} = ${num(lim / clockFrac(a), 1)} kt.`,
+      ],
+    }
+  },
+
+  function bestRunway() {
+    let A, B, dir, ends, sorted
+    do {
+      A = ri(1, 18)
+      B = (A - 1 + ri(3, 15)) % 18 + 1
+      dir = ri(1, 36) * 10
+      ends = [A, A + 18, B, B + 18].map(r => ({ r, a: Math.abs(norm180(dir - r * 10)) }))
+      sorted = ends.slice().sort((x, y) => x.a - y.a)
+    } while (sorted[1].a - sorted[0].a < 15)
+    const spd = ri(10, 25)
+    const order = shuffle(ends)
+    return {
+      topic: "wind", tag: "Choose the runway",
+      text: `Wind ${dir3(dir)}° ${spd} kt. The aerodrome has runways ${rwyNum(Math.min(A, recipOf(A)))}/${rwyNum(Math.max(A, recipOf(A)))} and ${rwyNum(Math.min(B, recipOf(B)))}/${rwyNum(Math.max(B, recipOf(B)))}. Which runway gives the most headwind and the least crosswind?`,
+      options: order.map(e => `Runway ${rwyNum(e.r)}`),
+      correct: order.indexOf(sorted[0]),
+      steps: ["Pick the runway pointing closest to where the wind comes from (smallest angle):"].concat(
+        ends.map(e => {
+          const off = e.a <= 90 ? e.a : 180 - e.a
+          const along = spd * cosD(e.a)
+          return `Runway ${rwyNum(e.r)} (${dir3(e.r * 10)}°): ${e.a}° off, ${num(Math.abs(along), 1)} kt ${along >= 0 ? "head" : "tail"}, ${num(spd * sinD(off), 1)} kt cross.` +
+            (e === sorted[0] ? " <b>Best.</b>" : "")
+        })),
+    }
+  },
+
+  function windSide() {
+    const c = Math.random() < 0.5 ?
+      (() => {
+        const rwy = pick([33, 34, 35, 36, 1, 2, 3]), a = pick(WIND_ANGLES), side = pick([-1, 1])
+        return { rwy, a, side, dir: rwy * 10 + side * a }
+      })() : windCase(WIND_ANGLES)
+    return {
+      topic: "wind", tag: "Which side",
+      text: `Wind ${dir3(c.dir)}° ${ri(8, 25)} kt, landing runway ${rwyNum(c.rwy)}. The crosswind comes from…`,
+      options: ["the left", "the right"],
+      correct: c.side > 0 ? 1 : 0,
+      fixedOrder: true,
+      steps: [
+        `Runway ${rwyNum(c.rwy)} = ${dir3(c.rwy * 10)}°. Going clockwise from there, ${c.side > 0 ? "you reach" : "you don't reach"} ${dir3(c.dir)}° within 180°` +
+          (c.side > 0 ? ` (${c.a}° clockwise).` : `: it is ${c.a}° anticlockwise.`),
+        `Clockwise of the runway = from the <b>right</b>, anticlockwise = from the <b>left</b>. So: from the <b>${sideName(c.side)}</b>.`,
+        `Across north, count through 360: 350 → 360 → 010 is 20° clockwise.`,
+      ],
+    }
+  },
+
+  function gustCheck() {
+    let rwy, a, side, mean, gust, lim, xg, xgc, xm
+    const wantTrap = Math.random() < 0.6
+    do {
+      rwy = ri(1, 36)
+      a = pick([30, 40, 50, 60, 70])
+      side = pick([-1, 1])
+      mean = ri(8, 18)
+      gust = mean + ri(6, 14)
+      lim = pick([12, 15, 17, 20])
+      xg = gust * sinD(a)
+      xgc = gust * clockFrac(a)
+      xm = mean * sinD(a)
+    } while (Math.min(Math.abs(xg - lim), Math.abs(xgc - lim)) < 1.5 || (xg > lim) !== (xgc > lim) ||
+      (wantTrap && !(xm < lim - 1 && xg > lim)))
+    const exceeds = xg > lim
+    const dir = rwy * 10 + side * a
+    return {
+      topic: "wind", tag: "Gusts and limits",
+      text: `Wind ${dir3(dir)}° ${mean}G${gust} kt, runway ${rwyNum(rwy)}. The maximum demonstrated crosswind is ${lim} kt. The crosswind is…`,
+      options: ["within the limit", "over the limit"],
+      correct: exceeds ? 1 : 0,
+      fixedOrder: true,
+      steps: [
+        `Angle: ${a}°. Check the limit against the <b>gust</b> (${gust} kt), not the mean wind.`,
+        `Gust crosswind = ${gust} × sin ${a}° = ${num(xg, 1)} kt (clock code ≈ ${num(xgc, 1)} kt).`,
+        `Limit ${lim} kt → <b>${exceeds ? "over the limit" : "within the limit"}</b>.` +
+          (xm < lim && exceeds ? ` The mean wind alone (${num(xm, 1)} kt) looks fine. That's the trap.` : ""),
+      ],
+    }
+  },
+
+  function gradPercent() {
+    const climb = Math.random() < 0.3
+    const d = climb ? ri(10, 35) / 10 : ri(15, 80) / 10
+    const g = ri(30, 90) / 10
+    const h = Math.round(d * NM_FT * g / 100 / 10) * 10
+    const m = gradMaths(h, d)
+    return {
+      topic: "grad", tag: climb ? "Climb gradient" : "Descent gradient", unit: "%", dp: 1, tol: 0.1,
+      answers: [m.pct, m.pctRule],
+      text: climb ?
+        `An obstacle ${num(h)} ft above aerodrome level stands ${num(d, 1)} NM beyond the departure end of the runway. What minimum climb gradient clears it (ignore any margin)?` :
+        pick([
+          `What is the required gradient for obstacle clearance when ${num(d, 1)} NM from touchdown at ${num(h)} ft AGL?`,
+          `You are ${num(d, 1)} NM from the threshold at ${num(h)} ft above it. What descent gradient takes you to the threshold?`,
+        ]),
+      traps: [
+        { v: m.deg, why: "worked out the angle in degrees, not the percentage" },
+        { v: m.ftnm / 100, why: "divided ft/NM by 100 (that's the 1-in-60 rule for degrees)" },
+        { v: h / (d * 1852) * 100, why: "used 1,852 (metres in a NM) with a height in feet" },
+        { v: m.ftnm / 6, why: "lost a factor of 10 in the conversion" },
+      ],
+      steps: gradStepsFor(h, d, "pct"),
+    }
+  },
+
+  function gradFtNm() {
+    const d = ri(15, 80) / 10
+    const g = ri(30, 90) / 10
+    const h = Math.round(d * NM_FT * g / 100 / 10) * 10
+    const m = gradMaths(h, d)
+    return {
+      topic: "grad", tag: "Feet per NM", unit: "ft/NM", dp: 0, tol: Math.max(2, m.ftnm * 0.01),
+      answers: [m.ftnm],
+      text: `You need to lose ${num(h)} ft in ${num(d, 1)} NM. What descent gradient is that in feet per NM?`,
+      traps: [
+        { v: h * d, why: "multiplied instead of dividing" },
+        { v: m.pct, why: "gave the percentage instead" },
+        { v: h / d / 6.076, why: "divided by 6.076 on top" },
+      ],
+      steps: gradStepsFor(h, d, "ftnm"),
+    }
+  },
+
+  function gradDeg() {
+    const d = ri(15, 80) / 10
+    const g = ri(25, 80) / 10
+    const h = Math.round(d * NM_FT * g / 100 / 10) * 10
+    const m = gradMaths(h, d)
+    return {
+      topic: "grad", tag: "Descent angle", unit: "°", dp: 1, tol: 0.1,
+      answers: [m.deg, m.degRule],
+      text: `You are at ${num(h)} ft above the threshold, ${num(d, 1)} NM out. What is the descent angle to the threshold?`,
+      traps: [
+        { v: m.pct, why: "gave the percentage, not degrees" },
+        { v: m.ftnm / 60, why: "divided ft/NM by 60, which gives the percentage" },
+        { v: m.deg * 2, why: "doubled it" },
+      ],
+      steps: gradStepsFor(h, d, "deg"),
+    }
+  },
+
+  function rodFromGradient() {
+    const g = ri(6, 16) / 2
+    const gs = ri(12, 28) * 5
+    const climb = Math.random() < 0.35
+    const ftnm = g / 100 * NM_FT
+    const v = ftnm * gs / 60
+    return {
+      topic: "grad", tag: climb ? "Rate of climb" : "Rate of descent", unit: "ft/min", dp: 0, tol: v * 0.03,
+      answers: [v, g * gs],
+      text: climb ?
+        `You need a climb gradient of ${num(g, 1)} % at a groundspeed of ${gs} kt. What rate of climb is required?` :
+        `You want to descend on a ${num(g, 1)} % gradient at a groundspeed of ${gs} kt. What rate of descent should you fly?`,
+      traps: [
+        { v: ftnm, why: "stopped at ft per NM (you still need × NM per minute)" },
+        { v: g * gs / 60 * 10, why: "lost track of the units" },
+        { v: v * 2, why: "doubled it" },
+      ],
+      steps: [
+        `${num(g, 1)} % means ${num(g, 1)} ft up or down for every 100 ft forward. Per NM: ${num(g, 1)} ÷ 100 × 6,076 = ${num(ftnm)} ft/NM.`,
+        `At ${gs} kt you cover ${gs} ÷ 60 = ${num(gs / 60, 2)} NM a minute.`,
+        `Rate = ${num(ftnm)} × ${num(gs / 60, 2)} = <b>${num(v)} ft/min</b>.`,
+        `Shortcut: gradient % × GS = ${num(g, 1)} × ${gs} = ${num(g * gs)} ft/min. (It works because 1% ≈ 60 ft/NM and GS ÷ 60 is NM per minute: the 60s cancel.)`,
+      ],
+    }
+  },
+
+  function glideRod() {
+    const a = pick(GLIDE_ANGLES), gs = ri(12, 28) * 5
+    const f = ftNmAt(a), v = f * gs / 60, rule = a * 100 * gs / 60
+    return {
+      topic: "glide", tag: glideTag(a), unit: "ft/min", dp: 0, tol: v * 0.02,
+      answers: [v, rule],
+      text: `You fly a ${ang(a)} approach at a groundspeed of ${gs} kt. What rate of descent keeps you on the glide path?`,
+      traps: [
+        { v: gs * a, why: `multiplied GS by the angle instead of using ft per NM` },
+        { v: f, why: "stopped at ft per NM (you still need × NM per minute)" },
+        a !== 3 ? { v: gs * 5, why: "used the 3° shortcut (GS × 5) for a different angle" } : { v: gs * 10, why: "used GS × 10" },
+      ],
+      steps: [
+        glideRuleLine(a),
+        `At ${gs} kt you cover ${gs} ÷ 60 = ${num(gs / 60, 2)} NM a minute.`,
+        `${num(f)} × ${num(gs / 60, 2)} = <b>${num(v)} ft/min</b>. With the 1-in-60 figure: ${num(a * 100)} × ${num(gs / 60, 2)} = ${num(rule)} ft/min.`,
+        a === 3 ? `Shortcut for 3°: GS × 5 = ${num(gs * 5)} ft/min.` :
+          `Shortcut: take the 3° answer (GS × 5 = ${num(gs * 5)}) and scale it by ${ang(a)} ÷ 3: ${num(gs * 5)} × ${num(a / 3, 2)} = ${num(rule)} ft/min.`,
+      ],
+    }
+  },
+
+  function glideHeight() {
+    const a = pick(GLIDE_ANGLES), d = ri(2, 16) / 2
+    const elev = Math.random() < 0.4 ? ri(1, 30) * 50 : 0
+    const f = ftNmAt(a), hExact = f * d, hRule = a * 100 * d
+    const traps = [
+      { v: 100 * d + elev, why: "used 100 ft per NM (that's 1°)" },
+      { v: a * 60 * d + elev, why: "multiplied the angle by 60 instead of 100" },
+    ]
+    if (a !== 3) traps.unshift({ v: 300 * d + elev, why: "used 300 ft per NM, which is only right for 3°" })
+    if (elev) traps.unshift({ v: hExact, why: "gave the height above the threshold (add the elevation for an altitude)" })
+    const steps = [glideRuleLine(a)]
+    if (elev) {
+      steps.push(`Height above the threshold: ${num(d, 1)} NM × ${num(a * 100)} = ${num(hRule)} ft (exact: ${num(hExact)} ft).`)
+      steps.push(`The altimeter on QNH shows altitude, so add the threshold elevation: ${num(hRule)} + ${num(elev)} = <b>${num(hRule + elev)} ft</b> (exact: ${num(hExact + elev)} ft).`)
+    } else {
+      steps.push(`${num(d, 1)} NM × ${num(a * 100)} = <b>${num(hRule)} ft</b> (exact: ${num(hExact)} ft).`)
+    }
+    return {
+      topic: "glide", tag: glideTag(a), unit: "ft", dp: 0, tol: Math.max(10, hExact * 0.02),
+      answers: [hExact + elev, hRule + elev],
+      text: elev ?
+        `Threshold elevation is ${num(elev)} ft. On a ${ang(a)} glide path, what altitude (QNH) should you be passing ${num(d, 1)} NM from the threshold?` :
+        `On a ${ang(a)} glide path, what should your height above the threshold be at ${num(d, 1)} NM?`,
+      traps,
+      steps,
+    }
+  },
+
+  function glideDist() {
+    const a = pick(GLIDE_ANGLES), h = ri(2, 12) * 500
+    const f = ftNmAt(a), v = h / f, rule = h / (a * 100)
+    const traps = [
+      { v: h / 100, why: "used 100 ft per NM (that's 1°)" },
+      { v: h / (a * 60), why: "divided by angle × 60 instead of angle × 100" },
+    ]
+    if (a !== 3) traps.unshift({ v: h / 300, why: "used 300 ft per NM, which is only right for 3°" })
+    return {
+      topic: "glide", tag: glideTag(a), unit: "NM", dp: 1, tol: 0.2,
+      answers: [v, rule],
+      text: `You are ${num(h)} ft above the aerodrome and want to descend on a ${ang(a)} path. How far out must you start descending?`,
+      traps,
+      steps: [
+        glideRuleLine(a),
+        `Distance = height ÷ ft per NM: ${num(h)} ÷ ${num(a * 100)} = <b>${num(rule, 1)} NM</b> (exact: ${num(h)} ÷ ${num(f)} = ${num(v, 1)} NM).`,
+      ],
+    }
+  },
+
+  function glidePct() {
+    const a = pick(GLIDE_ANGLES.filter(x => x !== 3).concat([3]))
+    const f = ftNmAt(a), v = Math.tan(rad(a)) * 100, rule = a * 100 / 60
+    return {
+      topic: "glide", tag: glideTag(a), unit: "%", dp: 1, tol: 0.1,
+      answers: [v, rule],
+      text: `A ${ang(a)} glide path is what gradient in percent?`,
+      traps: [
+        { v: a, why: "gave the angle itself" },
+        { v: a * 60 / 100, why: "multiplied by 60 instead of dividing" },
+        { v: a * 100 / 6.076, why: "lost a factor of 10 in the conversion" },
+      ],
+      steps: [
+        glideRuleLine(a),
+        `% = ft/NM ÷ 60: ${num(a * 100)} ÷ 60 ≈ ${num(rule, 1)} %. Exact: tan ${ang(a)} × 100 = <b>${num(v, 2)} %</b>.`,
+        `Quick check: % ≈ angle × 1.75 (3° ≈ 5.2 %).`,
+      ],
+    }
+  },
+
+  function glideAngleFromRod() {
+    const gs = ri(12, 28) * 5, a0 = pick(GLIDE_ANGLES)
+    const rod = Math.round(ftNmAt(a0) * gs / 60 / 10) * 10
+    const fn = rod / (gs / 60), v = atanDeg(fn / NM_FT), rule = fn / 100
+    return {
+      topic: "glide", tag: "Glide path angle", unit: "°", dp: 1, tol: 0.1,
+      answers: [v, rule],
+      text: `At a groundspeed of ${gs} kt you need ${num(rod)} ft/min to stay on the glide path. What is the glide path angle?`,
+      traps: [
+        { v: fn / 60, why: "divided ft/NM by 60, which gives the percentage" },
+        { v: rod / gs, why: "divided the rate by the groundspeed without converting to ft/NM" },
+        { v: rod / gs * 60 / 10, why: "lost a factor of 10" },
+      ],
+      steps: [
+        `NM per minute: ${gs} ÷ 60 = ${num(gs / 60, 2)}.`,
+        `ft per NM: ${num(rod)} ÷ ${num(gs / 60, 2)} = ${num(fn)} ft/NM.`,
+        `1-in-60 rule: ${num(fn)} ÷ 100 ≈ ${num(rule, 1)}°. Exact: arctan(${num(fn)} ÷ 6,076) = <b>${num(v, 1)}°</b>.`,
+      ],
+    }
+  },
+
+  function glideGsChange() {
+    const a = pick(GLIDE_ANGLES), gs1 = ri(14, 24) * 5, gs2 = gs1 + pick([-25, -20, -15, -10, 10, 15, 20])
+    const r1 = Math.round(ftNmAt(a) * gs1 / 60 / 10) * 10
+    const v = r1 * gs2 / gs1
+    return {
+      topic: "glide", tag: glideTag(a), unit: "ft/min", dp: 0, tol: Math.max(10, v * 0.02),
+      answers: [v],
+      text: `You're on a ${ang(a)} glide path at a groundspeed of ${gs1} kt, descending at ${num(r1)} ft/min. The wind changes and your groundspeed becomes ${gs2} kt. What rate of descent do you need now?`,
+      traps: [
+        { v: r1, why: "kept the same rate (the angle stays the same, the rate doesn't)" },
+        { v: r1 * gs1 / gs2, why: "scaled it the wrong way round" },
+        { v: 2 * r1 - v, why: "changed it in the wrong direction" },
+      ],
+      steps: [
+        `The angle (ft per NM) stays the same, so the rate of descent is proportional to groundspeed.`,
+        `${num(r1)} × ${gs2} ÷ ${gs1} = <b>${num(v)} ft/min</b>.`,
+        gs2 > gs1 ? `Check: faster over the ground (less headwind) → you need to descend faster.` :
+          `Check: slower over the ground (more headwind) → you need to descend slower.`,
+      ],
+    }
+  },
+
+  function rodWindow() {
+    const f1 = ri(6, 14) * 10
+    const f2 = f1 - ri(2, 6) * 10
+    const mins = pick([2, 4, 5, 8, 10])
+    const v = (f1 - f2) * 100 / mins
+    return {
+      topic: "grad", tag: "Rate of descent", unit: "ft/min", dp: 0, tol: 10,
+      answers: [v],
+      text: `At a constant groundspeed, you plan to descend from ${fl(f1)} to ${fl(f2)} in ${mins} minutes. What rate of descent should the VSI show?`,
+      traps: [
+        { v: (f1 - f2) / mins, why: "forgot that flight levels are hundreds of feet" },
+        { v: (f1 - f2) * 100 * mins, why: "multiplied by the time instead of dividing" },
+        { v: (f1 - f2) * 10 / mins, why: "multiplied by 10 instead of 100" },
+      ],
+      steps: [
+        `Height to lose: ${fl(f1)} − ${fl(f2)} = ${f1 - f2} hundred feet = ${num((f1 - f2) * 100)} ft.`,
+        `Rate = ${num((f1 - f2) * 100)} ÷ ${mins} = <b>${num(v)} ft/min</b>.`,
+      ],
+    }
+  },
+
+  function todDistance() {
+    const h1 = ri(5, 12) * 1000, h2 = ri(1, 3) * 1000
+    const dFix = ri(3, 10), gs = pick([90, 100, 120, 150, 180]), rod = pick([500, 600, 750, 1000])
+    const t = (h1 - h2) / rod, run = t * gs / 60
+    return {
+      topic: "grad", tag: "Descent planning", unit: "NM", dp: 1, tol: 0.5,
+      answers: [run + dFix],
+      text: `You plan to descend from ${num(h1)} ft to ${num(h2)} ft AMSL, reaching it ${dFix} NM before the VOR/DME. GS ${gs} kt, rate of descent ${num(rod)} ft/min. At what DME distance do you start the descent?`,
+      traps: [
+        { v: run, why: `forgot to add the ${dFix} NM before the beacon` },
+        { v: run - dFix, why: `subtracted the ${dFix} NM instead of adding it` },
+        { v: t, why: "gave the time in minutes, not the distance" },
+      ],
+      steps: [
+        `Height to lose: ${num(h1)} − ${num(h2)} = ${num(h1 - h2)} ft.`,
+        `Time: ${num(h1 - h2)} ÷ ${num(rod)} = ${num(t, 1)} min.`,
+        `Distance flown meanwhile: ${num(t, 1)} min × ${gs} ÷ 60 (${num(gs / 60, 1)} NM/min) = ${num(run, 1)} NM.`,
+        `You must be down ${dFix} NM before the beacon, so start at ${num(run, 1)} + ${dFix} = <b>${num(run + dFix, 1)} NM</b>.`,
+      ],
+    }
+  },
+]
+
+const GEN_TOPIC = new Map(GENERATORS.map(g => [g, g().topic]))
+
+function gradStepsFor(h, d, focus) {
+  const m = gradMaths(h, d)
+  const b = (key, s) => key === focus ? `<b>${s}</b>` : s
+  return [
+    `Put both in feet: ${num(d, 1)} NM × 6,076 = ${num(m.ft)} ft.`,
+    `Gradient = ${num(h)} ÷ ${num(m.ft)} = ${(m.pct / 100).toFixed(4)} → ${b("pct", `${num(m.pct, 2)} %`)}.`,
+    `Feet per NM: ${num(h)} ÷ ${num(d, 1)} = ${b("ftnm", `${num(m.ftnm)} ft/NM`)}. Quick check: ${num(m.ftnm)} ÷ 60 ≈ ${num(m.pctRule, 1)} %.`,
+    `Angle: arctan ${(m.pct / 100).toFixed(4)} = ${b("deg", `${num(m.deg, 1)}°`)}. 1-in-60 rule: ${num(m.ftnm)} ÷ 100 ≈ ${num(m.degRule, 1)}°.`,
+    `Sanity check: 3° ≈ 300 ft/NM ≈ 5 %. ${num(m.ftnm)} ft/NM is ${m.ftnm > 330 ? "steeper than" : m.ftnm < 270 ? "shallower than" : "about"} that.`,
+  ]
+}
+
+const CONCEPTS = [
+  { topic: "wind", q: "The tower gives you the wind. Is the direction true or magnetic?",
+    options: ["Magnetic, like the runway", "True", "Grid"], correct: 0,
+    why: "Tower and ATIS winds are magnetic so they match runway directions. METAR and TAF winds are true." },
+  { topic: "wind", q: "Checking the crosswind against the aircraft's limit with wind 270/12G22, which speed do you use?",
+    options: ["22 kt, the gust", "12 kt, the mean", "17 kt, the average of the two"], correct: 0,
+    why: "Limits are about the worst case you'll meet in the flare: use the gust." },
+  { topic: "wind", q: "The wind is exactly 90° to the runway. The headwind component is…",
+    options: ["Zero: it's all crosswind", "Half the wind speed", "The full wind speed"], correct: 0,
+    why: "cos 90° = 0. Nothing blows along the runway." },
+  { topic: "wind", q: "The wind is 30° off the runway. Roughly how much of it is crosswind?",
+    options: ["Half", "A third", "Almost all of it"], correct: 0,
+    why: "sin 30° = 0.5. Clock code: 30 minutes = half the hour." },
+  { topic: "wind", q: "The wind is 60° off the runway. Roughly how much of it is crosswind?",
+    options: ["Almost all (87%)", "Half", "Two thirds"], correct: 0,
+    why: "sin 60° = 0.87. Clock code: 60 minutes or more = all of it." },
+  { topic: "wind", q: "Compared with calm conditions, a headwind on landing…",
+    options: ["Shortens the landing distance", "Lengthens the landing distance", "Doesn't change it"], correct: 0,
+    why: "Same airspeed, lower groundspeed: less ground to cover while slowing down." },
+  { topic: "wind", q: "The maximum demonstrated crosswind in the POH is…",
+    options: ["The highest crosswind flown during certification, not a structural limit", "A structural limit that must never be exceeded", "The crosswind at which the aircraft stalls"], correct: 0,
+    why: "It's the figure test pilots demonstrated. Exceeding it is not forbidden by itself, but it's beyond what was shown to be controllable." },
+  { topic: "glide", q: "A 3° glide path is about…",
+    options: ["300 ft per NM, about 5 %", "100 ft per NM, about 3 %", "500 ft per NM, about 8 %"], correct: 0,
+    why: "1-in-60 rule: 1° ≈ 100 ft per NM, so 3° ≈ 300 ft/NM. 300 ÷ 60 ≈ 5 %." },
+  { topic: "glide", q: "On the same 3° glide path your groundspeed goes from 80 to 100 kt (a tailwind). The rate of descent needed…",
+    options: ["Increases by 25 %", "Stays the same", "Decreases"], correct: 0,
+    why: "ROD = ft/NM × GS ÷ 60. Same ft/NM, 25 % more groundspeed → 25 % more ROD (400 → 500 ft/min)." },
+  { topic: "grad", q: "Gliding at best glide speed into a headwind, your glide distance over the ground…",
+    options: ["Decreases", "Increases", "Stays the same"], correct: 0,
+    why: "Same descent rate, lower groundspeed: you cover less ground before reaching it. The glide path over the ground is steeper." },
+  { topic: "grad", q: "A gradient of 5 % means…",
+    options: ["5 ft of height for every 100 ft travelled", "5 ft of height for every NM", "An angle of 5°"], correct: 0,
+    why: "Percent = height per 100 units of horizontal distance. 5 % ≈ 300 ft/NM ≈ 2.9°." },
+  { topic: "grad", q: "Why does 'ROD ≈ gradient % × GS' work?",
+    options: ["1 % ≈ 60 ft/NM and GS ÷ 60 is NM per minute, so the 60s cancel", "It's a coincidence of the metric system", "It only works at 3°"], correct: 0,
+    why: "ft/min = (% × 60.76 ft/NM) × (GS ÷ 60 NM/min) ≈ % × GS." },
+  { topic: "glide", q: "What is the standard glide path angle for an ILS or a PAPI?",
+    options: ["3°", "5°", "2°"], correct: 0,
+    why: "3° (about 300 ft/NM, 5 %) is the standard. Steeper paths exist where terrain or obstacles demand them." },
+  { topic: "glide", q: "At the same groundspeed, the rate of descent on a 6° approach compared with a 3° approach is…",
+    options: ["About double", "About the same", "About half"], correct: 0,
+    why: "ROD = ft/NM × GS ÷ 60. Double the angle → roughly double the ft/NM → double the rate." },
+  { topic: "glide", q: "The PAPI shows two white and two red lights. You are…",
+    options: ["On the glide path", "Slightly high", "Slightly low"], correct: 0,
+    why: "Two and two is on the path. Three white is slightly high, three red slightly low." },
+  { topic: "glide", q: "The PAPI shows four red lights. You are…",
+    options: ["Well below the glide path", "Well above the glide path", "On the glide path"], correct: 0,
+    why: "All red = well below. Red = dead." },
+  { topic: "glide", q: "Under EASA rules, an approach counts as a steep approach (needing approval) from a glide path of…",
+    options: ["4.5°", "3.5°", "6°"], correct: 0,
+    why: "Steep approach procedures are those with a glide path of 4.5° or more. London City's 5.5° is the best-known example." },
+  { topic: "glide", q: "Flying a 4° glide path, roughly how many ft per NM is that?",
+    options: ["400", "240", "700"], correct: 0,
+    why: "1-in-60 rule: angle × 100 = 400 ft/NM (exact: 425)." },
+  { topic: "glide", q: "The headwind on final increases. To stay on the same glide path you…",
+    options: ["Reduce the rate of descent", "Increase the rate of descent", "Keep the same rate of descent"], correct: 0,
+    why: "The angle is fixed. Lower groundspeed → fewer NM per minute → fewer feet per minute." },
+  { topic: "grad", q: "1 NM is about…",
+    options: ["6,076 ft (use 6,000 for mental maths)", "5,280 ft", "3,280 ft"], correct: 0,
+    why: "1 NM = 1,852 m = 6,076 ft. 5,280 ft is a statute mile." },
+]
+
+let current = null, lastKind = null, answered = false, score = 0, asked = 0
+const tally = { wind: [0, 0], grad: [0, 0], glide: [0, 0] }
+
+function parseNum(s) {
+  let t = s.trim().replace(/\s/g, "").replace("−", "-")
+  if (/^-?\d+,\d{1,2}$/.test(t) || /^-?\d+,\d{4,}$/.test(t)) t = t.replace(",", ".")
+  t = t.replace(/,/g, "").replace(/[^0-9.\-]/g, "")
+  return t === "" || isNaN(+t) ? null : +t
+}
+
+function range(q) {
+  return [Math.min(...q.answers) - q.tol, Math.max(...q.answers) + q.tol]
+}
+
+function examOptions(q) {
+  const [lo, hi] = range(q)
+  const correct = q.answers[0]
+  const shown = new Set([num(correct, q.dp)])
+  const opts = [{ v: correct, ok: true }]
+  const step = Math.max(q.tol * 3, Math.abs(correct) * 0.2)
+  const fallback = [1.5, -1.5, 2.5, -2.5, 3.5, 5].map(k => ({ v: correct + k * step, why: null }))
+  for (const t of q.traps.concat(fallback)) {
+    if (opts.length === 4) break
+    const label = num(t.v, q.dp)
+    if (t.v <= 0 || (t.v >= lo && t.v <= hi) || shown.has(label)) continue
+    shown.add(label)
+    opts.push({ v: t.v, why: t.why })
+  }
+  return shuffle(opts)
+}
+
+function nextQuestion() {
+  const topic = $("pTopic").value
+  const exam = $("pFormat").value === "mc"
+  let q
+  const useConcept = topic === "concept" || (Math.random() < 0.2)
+  if (useConcept) {
+    const pool = CONCEPTS.filter(c => topic === "all" || topic === "concept" || c.topic === topic)
+    let c
+    do c = pick(pool)
+    while (c.q === lastKind && pool.length > 1)
+    lastKind = c.q
+    const order = shuffle(c.options.map((_, i) => i))
+    q = { kind: "mc", topic: c.topic, tag: "Concept", text: c.q, options: order.map(i => c.options[i]), correct: order.indexOf(c.correct), steps: [c.why] }
+  } else {
+    const pool = GENERATORS.filter(g => topic === "all" || GEN_TOPIC.get(g) === topic)
+    let gen
+    do gen = pick(pool)
+    while (gen.name === lastKind && pool.length > 1)
+    lastKind = gen.name
+    const g = gen()
+    if (g.options) {
+      q = { kind: "mc", ...g }
+    } else if (exam) {
+      const opts = examOptions(g)
+      q = { kind: "mc", ...g, numericOpts: opts, options: opts.map(o => `${num(o.v, g.dp)} ${g.unit}`), correct: opts.findIndex(o => o.ok) }
+    } else {
+      q = { kind: "num", ...g }
+    }
+  }
+  current = q
+  answered = false
+  $("pTag").textContent = `${TOPIC_NAMES[q.topic]} · ${q.tag}`
+  $("pQuestion").textContent = q.text
+  $("pFeedback").hidden = true
+  $("pNumeric").hidden = q.kind !== "num"
+  $("pOptions").innerHTML = ""
+  if (q.kind === "num") {
+    $("pInput").value = ""
+    $("pUnit").textContent = q.unit
+    $("pInput").focus()
+  } else {
+    q.options.forEach((text, i) => {
+      const b = document.createElement("button")
+      b.className = "option"
+      b.innerHTML = `<span class="key">${i + 1}</span>`
+      b.appendChild(document.createTextNode(text))
+      b.onclick = () => checkOption(i)
+      $("pOptions").appendChild(b)
+    })
+    document.activeElement && document.activeElement.blur && document.activeElement.blur()
+  }
+}
+
+function answerText(q) {
+  const main = `${num(q.answers[0], q.dp)} ${q.unit}`
+  if (q.answers.length < 2) return main
+  const alt = num(q.answers[1], q.dp)
+  if (alt === num(q.answers[0], q.dp)) return main
+  const label = q.topic === "wind" ? "clock code" : q.unit === "°" ? "1-in-60 rule" : "mental-maths shortcut"
+  return `${main} (${label}: ${alt} ${q.unit}, also accepted)`
+}
+
+function finish(ok, verdictHtml, trapHtml, steps) {
+  answered = true
+  asked++
+  if (ok) score++
+  const t = tally[current.topic]
+  if (t) {
+    t[1]++
+    if (ok) t[0]++
+  }
+  $("pScore").textContent = `${score} / ${asked} correct`
+  $("pTally").textContent = Object.keys(tally).map(k => `${TOPIC_NAMES[k]} ${tally[k][0]}/${tally[k][1]}`).join(" · ")
+  $("pVerdict").className = "verdict " + (ok ? "ok" : "no")
+  $("pVerdict").innerHTML = verdictHtml
+  $("pTrap").innerHTML = trapHtml || ""
+  $("pSteps").innerHTML = steps.map(s => `<li>${s}</li>`).join("")
+  $("pFeedback").hidden = false
+  $("pNext").focus()
+}
+
+function closestTrap(q, v) {
+  let best = null
+  for (const t of q.traps || []) {
+    if (!t.why) continue
+    const tol = Math.max(q.tol, Math.abs(t.v) * 0.03)
+    if (Math.abs(v - t.v) <= tol && (!best || Math.abs(v - t.v) < Math.abs(v - best.v))) best = t
+  }
+  return best
+}
+
+function checkNumeric() {
+  if (answered || !current || current.kind !== "num") return
+  const v = parseNum($("pInput").value)
+  if (v === null) {
+    $("pInput").focus()
+    return
+  }
+  const [lo, hi] = range(current)
+  const ok = v >= lo && v <= hi
+  const trap = ok ? null : closestTrap(current, v)
+  finish(ok,
+    (ok ? "Correct. " : `Not quite: you said ${num(v, current.dp)}. `) + `Answer: ${answerText(current)}.`,
+    trap ? `That's what you get if you ${trap.why}.` : "",
+    current.steps)
+}
+
+function checkOption(i) {
+  if (answered) return
+  const ok = i === current.correct
+  Array.from($("pOptions").children).forEach((b, j) => {
+    if (j === current.correct) b.classList.add("right")
+    else if (j === i) b.classList.add("wrong")
+  })
+  const picked = current.numericOpts ? current.numericOpts[i] : null
+  const trap = !ok && picked && picked.why ? `That's what you get if you ${picked.why}.` : ""
+  const verdict = ok ? "Correct." : "Not quite."
+  finish(ok, current.numericOpts ? `${verdict} Answer: ${answerText(current)}.` : verdict, trap, current.steps)
+}
+
+$("pCheck").onclick = checkNumeric
+$("pNext").onclick = nextQuestion
+$("pTopic").onchange = nextQuestion
+$("pFormat").onchange = nextQuestion
+$("pInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault()
+    e.stopPropagation()
+    checkNumeric()
+  }
+})
+document.addEventListener("keydown", e => {
+  if ($("practice").hidden) return
+  if (e.key === "Enter" && answered && e.target !== $("pNext")) {
+    e.preventDefault()
+    nextQuestion()
+    return
+  }
+  if (!answered && current && current.kind === "mc" && /^[1-4]$/.test(e.key) && e.target.tagName !== "SELECT") {
+    const i = +e.key - 1
+    if (i < current.options.length) checkOption(i)
+  }
+})
+
+// ------------------------------------------------------------------- init
+$("wxRwy").value = wx.rwy
+$("wxDir").value = wx.dir
+$("wxSpd").value = wx.spd
+for (const id of ["wxRwy", "wxDir", "wxSpd"]) $(id).oninput = updateWind
+$("gxH").value = gx.h
+$("gxD").value = gx.d
+$("gxGs").value = gx.gs
+$("gxRef").value = gx.ref
+for (const id of ["gxH", "gxD", "gxGs", "gxRef"]) $(id).oninput = updateGrad
+buildClockTable()
+buildConvTable()
+buildGlideTable()
+updateWind()
+updateGrad()
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPL(A) Study</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --text: #1d2330;
+    --muted: #6a7282;
+    --border: #dde1e7;
+    --accent: #2f6fde;
+    --accent-soft: #e6eefc;
+    --good: #1f8a4c;
+    --bad: #c2412d;
+    --track: #e8ebf0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c;
+      --surface: #1e232b;
+      --text: #e6e9ee;
+      --muted: #949cab;
+      --border: #313844;
+      --accent: #6a9cf0;
+      --accent-soft: #233149;
+      --good: #4cbf7a;
+      --bad: #e8735f;
+      --track: #2a3039;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.8rem; margin: 0 0 6px; letter-spacing: -.01em; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 32px 0 10px; }
+  .sub { color: var(--muted); margin: 0; max-width: 60ch; }
+  a { color: inherit; text-decoration: none; }
+  [hidden] { display: none !important; }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; margin-top: 24px; }
+  .card { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px; transition: border-color .12s, transform .12s; }
+  a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .card .icon { font-size: 1.6rem; line-height: 1; }
+  .card h3 { margin: 4px 0 0; font-size: 1.05rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .9rem; }
+  .card .go { margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 600; font-size: .9rem; }
+  .card.big { background: var(--accent-soft); border-color: var(--accent); }
+  .card.big h3 { font-size: 1.3rem; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .75rem; color: var(--muted); }
+  .bar { height: 6px; background: var(--track); border-radius: 999px; overflow: hidden; display: flex; margin-top: 6px; }
+  .bar i { display: block; height: 100%; }
+
+  .side { display: grid; gap: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .pill { display: inline-block; font-size: .75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+    background: var(--accent); color: #fff; margin-left: 6px; vertical-align: 2px; }
+
+  .tips { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 20px; font-size: .9rem; color: var(--muted); }
+  .tips ul { margin: 0; padding-left: 1.2em; }
+  .tips li { margin: 4px 0; }
+
+  @media (max-width: 720px) {
+    .hero { grid-template-columns: 1fr; }
+    h1 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<script src="nav.js"></script>
+<main>
+  <h1>PPL(A) theory study</h1>
+  <p class="sub">Exam question practice, flashcards and interactive drills for the calculation-heavy topics. Everything runs in your browser and your progress is saved on this device.</p>
+
+  <div class="hero">
+    <a class="card big" href="quiz.html">
+      <span class="icon">📝</span>
+      <h3>Question bank quiz</h3>
+      <p>Thousands of real exam questions from the school and official ULC banks. Practice with instant feedback, or sit a timed mock exam.</p>
+      <div id="quizStats"></div>
+      <span class="go" id="quizGo">Start practising →</span>
+    </a>
+    <div class="side">
+      <a class="card" href="flashcards.html">
+        <span class="icon">🗂️</span>
+        <h3>Flashcards <span class="pill" id="dueTag" hidden></span></h3>
+        <p>Key terms and definitions with spaced repetition, so the ones you miss come back sooner.</p>
+        <span class="go">Open flashcards →</span>
+      </a>
+    </div>
+  </div>
+
+  <h2>Calculation drills</h2>
+  <div class="grid">
+    <a class="card" href="crp5.html">
+      <span class="icon">🧭</span>
+      <h3>CRP-5 flight computer</h3>
+      <p>Wind triangle, pressure and density altitude, and glide path problems, with the CRP-5 setting drawn for each one.</p>
+      <span class="go">Drill →</span>
+    </a>
+    <a class="card" href="altimetry.html">
+      <span class="icon">📏</span>
+      <h3>Altimeter settings</h3>
+      <p>QFE, QNH and 1013 explained with an interactive diagram, plus generated calculation questions.</p>
+      <span class="go">Learn & practise →</span>
+    </a>
+    <a class="card" href="wind-and-gradients.html">
+      <span class="icon">🌬️</span>
+      <h3>Wind & gradients</h3>
+      <p>Headwind and crosswind components, the clock code, climb and descent gradients, glide paths and rates of descent.</p>
+      <span class="go">Learn & practise →</span>
+    </a>
+  </div>
+
+  <h2>Tips</h2>
+  <div class="tips">
+    <ul>
+      <li>The pass mark is 75% per subject. Use <strong>Exam</strong> mode in the quiz to check you're there.</li>
+      <li>After a session, pick <strong>Ones I got wrong</strong> in the quiz to drill only your weak questions.</li>
+      <li>Progress lives in this browser only. Clearing site data or switching device starts you fresh.</li>
+    </ul>
+  </div>
+</main>
+<script>
+const load = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };
+
+const progress = load('ppl-quiz-progress') || {};
+const entries = Object.values(progress);
+if (entries.length) {
+  const right = entries.filter(p => p[2]).length;
+  const pct = n => (100 * n / entries.length) + '%';
+  document.getElementById('quizStats').innerHTML = `<div class="stats">
+      <div class="stat"><b>${entries.length}</b><span>questions seen</span></div>
+      <div class="stat"><b>${Math.round(100 * right / entries.length)}%</b><span>right last time</span></div>
+      <div class="stat"><b>${entries.length - right}</b><span>to revisit</span></div>
+    </div>
+    <div class="bar"><i style="width:${pct(right)};background:var(--good)"></i><i style="width:${pct(entries.length - right)};background:var(--bad)"></i></div>`;
+  document.getElementById('quizGo').textContent = 'Continue →';
+}
+if (load('ppl-quiz-session')) document.getElementById('quizGo').textContent = 'Resume your unfinished quiz →';
+
+// Flashcards due today (same day count and state shape as flashcards.html).
+const fc = load('ppl-flashcards-v1');
+if (fc && fc.progress) {
+  const now = new Date();
+  const today = Math.floor((now - now.getTimezoneOffset() * 60000) / 86400000);
+  const due = Object.values(fc.progress).filter(p => p.due <= today).length;
+  const tag = document.getElementById('dueTag');
+  if (due) { tag.hidden = false; tag.textContent = `${due} due` }
+}
+</script>
+</body>
+</html>

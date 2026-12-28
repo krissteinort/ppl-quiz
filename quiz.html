@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPL Question Quiz</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --text: #1d2330;
+    --muted: #6a7282;
+    --border: #dde1e7;
+    --accent: #2f6fde;
+    --accent-soft: #e6eefc;
+    --good: #1f8a4c;
+    --good-soft: #e3f4ea;
+    --bad: #c2412d;
+    --bad-soft: #fbe9e5;
+    --flag: #c96a12;
+    --track: #e8ebf0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c;
+      --surface: #1e232b;
+      --text: #e6e9ee;
+      --muted: #949cab;
+      --border: #313844;
+      --accent: #6a9cf0;
+      --accent-soft: #233149;
+      --good: #4cbf7a;
+      --good-soft: #1b3326;
+      --bad: #e8735f;
+      --bad-soft: #3a2420;
+      --flag: #f0a050;
+      --track: #2a3039;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
+  .muted { color: var(--muted); }
+  [hidden] { display: none !important; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin: 12px 0; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .spread { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 10px; padding: 8px 16px; font-size: .95rem; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:disabled { opacity: .45; cursor: default; }
+  .btn.small { padding: 4px 10px; font-size: .85rem; border-radius: 8px; }
+  .btn.link { border: 0; background: none; color: var(--accent); padding: 4px 6px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .seg button { border: 0; background: var(--surface); color: var(--text); padding: 6px 14px; font-size: .9rem; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .opt-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 6px; }
+  .opt-label:first-child { margin-top: 0; }
+  .hint { font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+
+  /* Subject picker */
+  .subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .subj { text-align: left; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; }
+  .subj[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .subj .name { font-weight: 600; font-size: .92rem; display: flex; justify-content: space-between; gap: 8px; }
+  .subj .name small { font-weight: 400; color: var(--muted); }
+  .subj .meta { font-size: .78rem; color: var(--muted); }
+  .bar { height: 6px; background: var(--track); border-radius: 999px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .bar .g { background: var(--good); }
+  .bar .b { background: var(--bad); }
+
+  /* Quiz */
+  .qhead { display: flex; align-items: center; gap: 12px; font-size: .9rem; color: var(--muted); }
+  .qhead .grow { flex: 1; }
+  .progress { height: 6px; background: var(--track); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+  .progress i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent); }
+  .tag { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .question { font-size: 1.1rem; margin: 6px 0 4px; font-weight: 500; }
+  .question-pl { color: var(--muted); font-size: .95rem; margin: 0 0 4px; }
+  .options { display: grid; gap: 8px; margin-top: 14px; }
+  .option { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%;
+    border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 10px; padding: 10px 14px; transition: border-color .1s, background .1s; }
+  .option:hover:not(:disabled) { border-color: var(--accent); }
+  .option:disabled { cursor: default; }
+  .option .key { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--track); font-weight: 700; font-size: .85rem; margin-top: 1px; }
+  .option .pl { display: block; color: var(--muted); font-size: .9rem; margin-top: 2px; }
+  .option.picked { border-color: var(--accent); background: var(--accent-soft); }
+  .option.picked .key { background: var(--accent); color: #fff; }
+  .option.right { border-color: var(--good); background: var(--good-soft); }
+  .option.right .key { background: var(--good); color: #fff; }
+  .option.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .option.wrong .key { background: var(--bad); color: #fff; }
+  .feedback { margin-top: 12px; font-weight: 600; }
+  .feedback.good { color: var(--good); }
+  .feedback.bad { color: var(--bad); }
+  .qfoot { display: flex; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+  .qfoot .grow { flex: 1; }
+  .flag[aria-pressed="true"] { color: var(--flag); border-color: var(--flag); }
+  .keys { font-size: .78rem; color: var(--muted); margin-top: 10px; }
+  kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font: .75rem ui-monospace, monospace; }
+
+  .dots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+  .dot { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); font-size: .75rem; padding: 0; }
+  .dot.answered { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+  .dot.ok { background: var(--good-soft); border-color: var(--good); color: var(--text); }
+  .dot.no { background: var(--bad-soft); border-color: var(--bad); color: var(--text); }
+  .dot.flagged { box-shadow: inset 0 -3px 0 var(--flag); }
+  .dot.current { outline: 2px solid var(--text); outline-offset: 1px; }
+
+  /* Results */
+  .score { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .ring { width: 110px; height: 110px; flex: none; }
+  .ring text { font: 700 22px system-ui, sans-serif; fill: var(--text); }
+  .verdict { font-size: 1.3rem; font-weight: 700; }
+  .verdict.pass { color: var(--good); }
+  .verdict.fail { color: var(--bad); }
+  .breakdown { display: grid; grid-template-columns: minmax(0, 1fr) 60px; gap: 6px 12px; align-items: center; font-size: .9rem; }
+  .breakdown .bar { height: 8px; margin-top: 3px; }
+  .review-item { border-top: 1px solid var(--border); padding: 12px 0; }
+  .review-item:first-child { border-top: 0; }
+  .review-item ol { margin: 6px 0 0; padding-left: 1.4em; list-style: upper-alpha; font-size: .92rem; }
+  .review-item li.r { color: var(--good); font-weight: 600; }
+  .review-item li.w { color: var(--bad); text-decoration: line-through; }
+  .review-item .tag { display: flex; gap: 8px; }
+
+  @media (max-width: 520px) {
+    .panel { padding: 14px; }
+    .question { font-size: 1.02rem; }
+  }
+</style>
+</head>
+<body>
+<script src="nav.js"></script>
+<main>
+
+<!-- Setup -->
+<section id="setup">
+  <h1>Question bank quiz</h1>
+  <p class="sub">Practise with the real exam questions. Pick a bank and subjects, choose a mode, go. Your answers are remembered in this browser so you can drill the ones you keep missing.</p>
+
+  <div class="panel" id="resumeBox" hidden>
+    <div class="spread">
+      <div><strong>Unfinished quiz</strong> <span class="muted" id="resumeInfo"></span></div>
+      <div class="row">
+        <button class="btn small" id="discardBtn">Discard</button>
+        <button class="btn primary small" id="resumeBtn">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="opt-label">Question bank</div>
+    <div class="seg" id="bankSeg">
+      <button data-v="school">School bank</button>
+      <button data-v="ulc">ULC (official)</button>
+      <button data-v="all">Both</button>
+    </div>
+    <p class="hint" id="bankHint"></p>
+
+    <div class="opt-label spread"><span>Subjects</span>
+      <span><button class="btn link small" id="allSubj">All</button><button class="btn link small" id="noSubj">None</button></span>
+    </div>
+    <div class="subjects" id="subjects"></div>
+    <p class="hint"><span style="color:var(--good)">■</span> right last time &nbsp;<span style="color:var(--bad)">■</span> wrong last time &nbsp;<span style="color:var(--track)">■</span> not seen yet</p>
+  </div>
+
+  <div class="panel">
+    <div class="opt-label">Mode</div>
+    <div class="seg" id="modeSeg">
+      <button data-v="practice">Practice</button>
+      <button data-v="exam">Exam</button>
+    </div>
+    <p class="hint" id="modeHint"></p>
+
+    <div class="opt-label">Which questions</div>
+    <div class="seg" id="focusSeg">
+      <button data-v="any">Any</button>
+      <button data-v="unseen">Not seen yet</button>
+      <button data-v="missed">Ones I got wrong</button>
+    </div>
+
+    <div class="opt-label">How many</div>
+    <div class="seg" id="countSeg">
+      <button data-v="10">10</button>
+      <button data-v="20">20</button>
+      <button data-v="40">40</button>
+      <button data-v="0">All</button>
+    </div>
+
+    <div id="langBox">
+      <div class="opt-label">Language (ULC questions)</div>
+      <div class="seg" id="langSeg">
+        <button data-v="en">English</button>
+        <button data-v="pl">Polski</button>
+        <button data-v="both">Both</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="spread">
+    <button class="btn link small" id="resetBtn">Reset my progress</button>
+    <div class="row">
+      <span class="muted" id="poolInfo"></span>
+      <button class="btn primary" id="startBtn">Start quiz →</button>
+    </div>
+  </div>
+</section>
+
+<!-- Quiz -->
+<section id="quiz" hidden>
+  <div class="qhead">
+    <span id="qPos"></span>
+    <span class="grow"></span>
+    <span id="qScore"></span>
+    <span class="timer" id="qTimer"></span>
+    <button class="btn small" id="quitBtn">End</button>
+  </div>
+  <div class="progress"><i id="qBar"></i></div>
+
+  <div class="panel">
+    <div class="tag" id="qTag"></div>
+    <p class="question" id="qText"></p>
+    <p class="question-pl" id="qTextPl"></p>
+    <div class="options" id="qOpts"></div>
+    <div class="feedback" id="qFeedback"></div>
+    <div class="qfoot">
+      <button class="btn" id="prevBtn">← Back</button>
+      <button class="btn flag" id="flagBtn" aria-pressed="false">⚑ Flag</button>
+      <span class="grow"></span>
+      <button class="btn primary" id="nextBtn">Next →</button>
+    </div>
+    <div class="keys"><kbd>1</kbd>–<kbd>4</kbd> or <kbd>A</kbd>–<kbd>D</kbd> answer · <kbd>Enter</kbd> next · <kbd>←</kbd> back · <kbd>F</kbd> flag</div>
+  </div>
+  <div class="dots" id="qDots"></div>
+</section>
+
+<!-- Results -->
+<section id="results" hidden>
+  <div class="panel">
+    <div class="score">
+      <svg class="ring" viewBox="0 0 110 110" aria-hidden="true">
+        <circle cx="55" cy="55" r="46" fill="none" stroke="var(--track)" stroke-width="10"/>
+        <circle id="ringArc" cx="55" cy="55" r="46" fill="none" stroke-width="10" stroke-linecap="round"
+          transform="rotate(-90 55 55)" stroke-dasharray="289" stroke-dashoffset="289"/>
+        <text x="55" y="62" text-anchor="middle" id="ringText"></text>
+      </svg>
+      <div>
+        <div class="verdict" id="verdict"></div>
+        <div class="muted" id="scoreLine"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="retryWrongBtn">Retry the wrong ones</button>
+          <button class="btn" id="againBtn">New quiz</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="breakdownBox">
+    <h2>By subject</h2>
+    <div class="breakdown" id="breakdown"></div>
+  </div>
+
+  <div class="panel">
+    <div class="spread" style="margin-bottom:6px">
+      <h2 style="margin:0">Review</h2>
+      <div class="seg" id="reviewSeg">
+        <button data-v="wrong">Wrong</button>
+        <button data-v="flagged">Flagged</button>
+        <button data-v="all">All</button>
+      </div>
+    </div>
+    <div id="review"></div>
+  </div>
+</section>
+
+</main>
+<script src="bank.js"></script>
+<script>
+const PASS = 0.75;
+const LETTERS = 'ABCD';
+const PROGRESS_KEY = 'ppl-quiz-progress';
+const SETTINGS_KEY = 'ppl-quiz-settings';
+const SESSION_KEY = 'ppl-quiz-session';
+const SUBJECT_NAMES = Object.assign({ '099': 'Other (ULC 099)' }, BANK.subjects);
+const BANK_NAMES = { school: 'School', ulc: 'ULC' };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a };
+
+// Variants of a ULC question share an id, so number repeats to get a stable key.
+const QS = [];
+const BY_KEY = {};
+{
+  const seen = {};
+  for (const q of BANK.questions) {
+    const base = q.b + ':' + q.id;
+    const n = seen[base] = (seen[base] ?? -1) + 1;
+    q.key = n ? base + '~' + n : base;
+    q.group = base;
+    QS.push(q);
+    BY_KEY[q.key] = q;
+  }
+}
+const HAS_ULC = QS.some(q => q.b === 'ulc');
+
+// progress: key -> [times seen, times right, last answer right (1/0)]
+let progress = load(PROGRESS_KEY, {});
+const S = Object.assign({ bank: 'school', subjects: [], mode: 'practice', focus: 'any', count: '20', lang: 'en', review: 'wrong' },
+  load(SETTINGS_KEY, {}));
+if (!HAS_ULC) S.bank = 'school';
+
+/* ---------- Setup ---------- */
+
+function bindSeg(id, key, after) {
+  const el = $(id);
+  const paint = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S[key]));
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S[key] = b.dataset.v; save(SETTINGS_KEY, S); paint(); after && after();
+  });
+  paint();
+}
+
+function inBank(q) { return S.bank === 'all' || q.b === S.bank }
+
+function renderSubjects() {
+  const stats = {};
+  for (const q of QS) {
+    if (!inBank(q)) continue;
+    const s = stats[q.s] ??= { total: 0, right: 0, wrong: 0 };
+    s.total++;
+    const p = progress[q.key];
+    if (p) p[2] ? s.right++ : s.wrong++;
+  }
+  const codes = Object.keys(stats).sort();
+  S.subjects = S.subjects.filter(c => stats[c]);
+  $('subjects').innerHTML = codes.map(c => {
+    const s = stats[c];
+    const pct = n => (100 * n / s.total).toFixed(1) + '%';
+    const seen = s.right + s.wrong;
+    return `<button class="subj" data-code="${c}" aria-pressed="${S.subjects.includes(c)}">
+      <span class="name">${esc(SUBJECT_NAMES[c] || c)} <small>${c}</small></span>
+      <span class="bar"><i class="g" style="width:${pct(s.right)}"></i><i class="b" style="width:${pct(s.wrong)}"></i></span>
+      <span class="meta">${s.total} questions · ${seen ? `${seen} seen, ${Math.round(100 * s.right / seen)}% right` : 'not started'}</span>
+    </button>`;
+  }).join('');
+  updatePool();
+}
+
+$('subjects').addEventListener('click', e => {
+  const b = e.target.closest('.subj'); if (!b) return;
+  const c = b.dataset.code;
+  S.subjects = S.subjects.includes(c) ? S.subjects.filter(x => x !== c) : [...S.subjects, c];
+  b.setAttribute('aria-pressed', S.subjects.includes(c));
+  save(SETTINGS_KEY, S); updatePool();
+});
+$('allSubj').onclick = () => { S.subjects = [...$('subjects').querySelectorAll('.subj')].map(b => b.dataset.code); save(SETTINGS_KEY, S); renderSubjects() };
+$('noSubj').onclick = () => { S.subjects = []; save(SETTINGS_KEY, S); renderSubjects() };
+
+function pool() {
+  const subjects = S.subjects;
+  let qs = QS.filter(q => inBank(q) && subjects.includes(q.s));
+  if (S.focus === 'unseen') qs = qs.filter(q => !progress[q.key]);
+  if (S.focus === 'missed') qs = qs.filter(q => progress[q.key] && !progress[q.key][2]);
+  // Same question in both banks: keep one. Variants of one ULC id: keep one.
+  const byText = {}, byGroup = {};
+  for (const q of shuffle(qs.slice())) {
+    const t = q.q.toLowerCase().replace(/\W+/g, '') + '|' + q.o[q.c].toLowerCase().replace(/\W+/g, '');
+    if (byText[t] || byGroup[q.group]) continue;
+    byText[t] = byGroup[q.group] = q;
+  }
+  return Object.values(byGroup);
+}
+
+function updatePool() {
+  const n = pool().length;
+  const want = +S.count || n;
+  $('poolInfo').textContent = !S.subjects.length ? 'Pick at least one subject'
+    : n ? `${Math.min(want, n)} of ${n} available` : 'No questions match';
+  $('startBtn').disabled = !n;
+}
+
+function updateHints() {
+  $('bankHint').textContent = {
+    school: 'The flight school question bank, English only.',
+    ulc: 'The official Polish CAA (ULC) bank, English and Polish.',
+    all: 'Both banks; questions that appear in both are only asked once.',
+  }[S.bank];
+  $('modeHint').textContent = S.mode === 'practice'
+    ? 'See the right answer straight after each question.'
+    : 'Like the real exam: no feedback until you finish, with a timer. Pass mark 75%.';
+  $('langBox').hidden = S.bank === 'school';
+}
+
+if (!HAS_ULC) $('bankSeg').hidden = true;
+bindSeg('bankSeg', 'bank', () => { updateHints(); renderSubjects() });
+bindSeg('modeSeg', 'mode', updateHints);
+bindSeg('focusSeg', 'focus', updatePool);
+bindSeg('countSeg', 'count', updatePool);
+bindSeg('langSeg', 'lang');
+updateHints();
+if (!S.subjects.length && !localStorage.getItem(SETTINGS_KEY)) S.subjects = [...new Set(QS.map(q => q.s))];
+renderSubjects();
+
+$('resetBtn').onclick = () => {
+  if (!confirm('Forget every answer you have given? This only affects this browser.')) return;
+  progress = {}; save(PROGRESS_KEY, progress); renderSubjects();
+};
+
+/* ---------- Quiz ---------- */
+
+let T = null;       // current session
+let tick = null;
+
+function start(questions, mode) {
+  T = {
+    mode,
+    lang: S.lang,
+    items: questions.map(q => ({ key: q.key, order: shuffle([0, 1, 2, 3]), pick: null, flag: false })),
+    i: 0,
+    started: Date.now(),
+    elapsed: 0,
+  };
+  saveSession();
+  show('quiz');
+  render();
+}
+
+$('startBtn').onclick = () => {
+  const qs = pool();
+  start(qs.slice(0, +S.count || qs.length), S.mode);
+};
+
+function saveSession() {
+  if (!T) return localStorage.removeItem(SESSION_KEY);
+  save(SESSION_KEY, Object.assign({}, T, { elapsed: T.elapsed + (Date.now() - T.started) }));
+}
+
+function show(id) {
+  for (const s of ['setup', 'quiz', 'results']) $(s).hidden = s !== id;
+  document.activeElement?.blur();
+  clearInterval(tick);
+  if (id === 'quiz') { tick = setInterval(paintTimer, 1000); paintTimer() }
+  if (id === 'setup') { renderSubjects(); showResume() }
+  scrollTo(0, 0);
+}
+
+function paintTimer() {
+  const s = Math.floor((T.elapsed + Date.now() - T.started) / 1000);
+  $('qTimer').textContent = T.mode === 'exam' ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+}
+
+const item = () => T.items[T.i];
+const qOf = it => BY_KEY[it.key];
+const correctSlot = it => it.order.indexOf(qOf(it).c);
+const answered = () => T.items.filter(it => it.pick !== null).length;
+const rightCount = () => T.items.filter(it => it.pick !== null && it.pick === correctSlot(it)).length;
+
+function render() {
+  const it = item(), q = qOf(it);
+  const n = T.items.length;
+  const reveal = T.mode === 'practice' && it.pick !== null;
+  const lang = q.qp ? T.lang : 'en';
+
+  $('qPos').textContent = `Question ${T.i + 1} of ${n}`;
+  $('qBar').style.width = (100 * answered() / n) + '%';
+  $('qScore').textContent = T.mode === 'practice' && answered() ? `${rightCount()} / ${answered()} right` : '';
+  $('qTag').textContent = `${SUBJECT_NAMES[q.s] || q.s} · ${BANK_NAMES[q.b]} ${q.id}`;
+  $('qText').textContent = lang === 'pl' ? q.qp : q.q;
+  $('qTextPl').textContent = lang === 'both' ? q.qp : '';
+
+  $('qOpts').innerHTML = it.order.map((idx, slot) => {
+    let cls = '';
+    if (reveal) cls = slot === correctSlot(it) ? 'right' : slot === it.pick ? 'wrong' : '';
+    else if (slot === it.pick) cls = 'picked';
+    const main = lang === 'pl' ? q.op[idx] : q.o[idx];
+    const sub = lang === 'both' ? `<span class="pl">${esc(q.op[idx])}</span>` : '';
+    return `<button class="option ${cls}" data-slot="${slot}" ${reveal ? 'disabled' : ''}>
+      <span class="key">${LETTERS[slot]}</span><span>${esc(main)}${sub}</span></button>`;
+  }).join('');
+
+  const fb = $('qFeedback');
+  if (reveal) {
+    const ok = it.pick === correctSlot(it);
+    fb.className = 'feedback ' + (ok ? 'good' : 'bad');
+    fb.textContent = ok ? '✓ Correct' : `✗ The answer is ${LETTERS[correctSlot(it)]}`;
+  } else fb.textContent = '';
+
+  $('prevBtn').hidden = T.mode === 'practice';
+  $('prevBtn').disabled = T.i === 0;
+  $('flagBtn').setAttribute('aria-pressed', it.flag);
+  const last = T.i === n - 1;
+  $('nextBtn').textContent = last ? 'Finish' : 'Next →';
+  $('nextBtn').disabled = T.mode === 'practice' && it.pick === null;
+
+  const dots = $('qDots');
+  dots.hidden = T.mode === 'practice';
+  if (!dots.hidden) dots.innerHTML = T.items.map((d, k) =>
+    `<button class="dot ${d.pick !== null ? 'answered' : ''} ${d.flag ? 'flagged' : ''} ${k === T.i ? 'current' : ''}" data-k="${k}" title="Question ${k + 1}">${k + 1}</button>`).join('');
+}
+
+function pick(slot) {
+  const it = item();
+  if (T.mode === 'practice' && it.pick !== null) return;
+  it.pick = slot;
+  if (T.mode === 'practice') record(it);
+  saveSession();
+  render();
+}
+
+function record(it) {
+  const p = progress[it.key] ??= [0, 0, 0];
+  const ok = it.pick === correctSlot(it);
+  p[0]++; if (ok) p[1]++; p[2] = ok ? 1 : 0;
+  save(PROGRESS_KEY, progress);
+}
+
+function go(k) {
+  if (k < 0) return;
+  if (k >= T.items.length) return finish();
+  T.i = k; saveSession(); render();
+}
+
+function finish() {
+  if (T.mode === 'exam') {
+    const left = T.items.length - answered();
+    if (left && !confirm(`${left} question${left > 1 ? 's are' : ' is'} unanswered and will count as wrong. Finish anyway?`)) return;
+    T.items.forEach(it => it.pick !== null && record(it));
+  }
+  T.elapsed += Date.now() - T.started;
+  T.started = Date.now();
+  const done = T;
+  T = null; saveSession();
+  results(done);
+}
+
+$('qOpts').addEventListener('click', e => { const b = e.target.closest('.option'); if (b) pick(+b.dataset.slot) });
+$('qDots').addEventListener('click', e => { const b = e.target.closest('.dot'); if (b) go(+b.dataset.k) });
+$('nextBtn').onclick = () => go(T.i + 1);
+$('prevBtn').onclick = () => go(T.i - 1);
+$('flagBtn').onclick = () => { item().flag = !item().flag; saveSession(); render() };
+$('quitBtn').onclick = () => {
+  if (!answered()) { T = null; saveSession(); return show('setup') }
+  if (T.mode === 'exam') return finish();
+  // Practice: score what was answered so far.
+  T.items = T.items.filter(it => it.pick !== null);
+  finish();
+};
+
+document.addEventListener('keydown', e => {
+  if ($('quiz').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'enter') e.preventDefault();  // don't also click whichever button has focus
+  const slot = '1234'.indexOf(k) >= 0 ? '1234'.indexOf(k) : 'abcd'.indexOf(k);
+  if (slot >= 0 && k.length === 1) { pick(slot); e.preventDefault() }
+  else if ((k === 'enter' || k === 'arrowright') && !$('nextBtn').disabled) { go(T.i + 1); e.preventDefault() }
+  else if (k === 'arrowleft' && T.mode === 'exam') go(T.i - 1);
+  else if (k === 'f') $('flagBtn').click();
+});
+
+/* ---------- Resume ---------- */
+
+function showResume() {
+  const saved = load(SESSION_KEY, null);
+  const ok = saved && saved.items?.every(it => BY_KEY[it.key]);
+  $('resumeBox').hidden = !ok;
+  if (ok) $('resumeInfo').textContent =
+    `· ${saved.mode === 'exam' ? 'Exam' : 'Practice'}, ${saved.items.filter(it => it.pick !== null).length} of ${saved.items.length} answered`;
+}
+$('resumeBtn').onclick = () => {
+  T = load(SESSION_KEY, null);
+  T.started = Date.now();
+  show('quiz'); render();
+};
+$('discardBtn').onclick = () => { localStorage.removeItem(SESSION_KEY); showResume() };
+
+/* ---------- Results ---------- */
+
+let last = null;
+
+function results(done) {
+  last = done;
+  const n = done.items.length;
+  const right = done.items.filter(it => it.pick === correctSlot(it)).length;
+  const pct = n ? right / n : 0;
+  const pass = pct >= PASS;
+  const arc = $('ringArc');
+  arc.style.stroke = pass ? 'var(--good)' : 'var(--bad)';
+  arc.style.strokeDashoffset = 289 * (1 - pct);
+  $('ringText').textContent = Math.round(pct * 100) + '%';
+  $('verdict').className = 'verdict ' + (pass ? 'pass' : 'fail');
+  $('verdict').textContent = pass ? 'Pass' : 'Not yet';
+  const secs = Math.round(done.elapsed / 1000);
+  $('scoreLine').textContent = `${right} of ${n} right · pass mark 75% · ${Math.floor(secs / 60)} min ${secs % 60} s`;
+  $('retryWrongBtn').hidden = right === n;
+
+  const by = {};
+  for (const it of done.items) {
+    const s = by[qOf(it).s] ??= [0, 0];
+    s[1]++; if (it.pick === correctSlot(it)) s[0]++;
+  }
+  const codes = Object.keys(by).sort();
+  $('breakdownBox').hidden = codes.length < 2;
+  $('breakdown').innerHTML = codes.map(c => {
+    const [r, t] = by[c], p = 100 * r / t;
+    return `<div>${esc(SUBJECT_NAMES[c] || c)}<div class="bar"><i class="${p >= 75 ? 'g' : 'b'}" style="width:${p}%"></i></div></div>
+      <div style="text-align:right">${r}/${t}</div>`;
+  }).join('');
+
+  const flagged = done.items.some(it => it.flag);
+  $('reviewSeg').querySelector('[data-v="flagged"]').hidden = !flagged;
+  if (S.review === 'flagged' && !flagged) S.review = 'wrong';
+  if (S.review === 'wrong' && right === n) S.review = 'all';
+  paintReviewSeg();
+  renderReview();
+  show('results');
+}
+
+function paintReviewSeg() {
+  $('reviewSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.review));
+}
+$('reviewSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.review = b.dataset.v; save(SETTINGS_KEY, S); paintReviewSeg(); renderReview();
+});
+
+function renderReview() {
+  const items = last.items.filter(it =>
+    S.review === 'all' || (S.review === 'flagged' ? it.flag : it.pick !== correctSlot(it)));
+  $('review').innerHTML = items.length ? items.map(it => {
+    const q = qOf(it), cs = correctSlot(it);
+    const opts = it.order.map((idx, slot) =>
+      `<li class="${slot === cs ? 'r' : slot === it.pick ? 'w' : ''}">${esc(q.o[idx])}</li>`).join('');
+    const note = it.pick === null ? ' · not answered' : '';
+    return `<div class="review-item">
+      <div class="tag"><span>${esc(SUBJECT_NAMES[q.s] || q.s)} · ${BANK_NAMES[q.b]} ${esc(q.id)}${note}</span>${it.flag ? '<span style="color:var(--flag)">⚑ flagged</span>' : ''}</div>
+      <div>${esc(q.q)}</div><ol>${opts}</ol></div>`;
+  }).join('') : '<p class="muted">Nothing to show here.</p>';
+}
+
+$('retryWrongBtn').onclick = () => start(shuffle(last.items.filter(it => it.pick !== correctSlot(it)).map(qOf)), last.mode);
+$('againBtn').onclick = () => show('setup');
+
+show('setup');
+</script>
+</body>
+</html>

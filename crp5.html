@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRP-5 Drills</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --text: #1d2330;
+    --muted: #6a7282;
+    --border: #dde1e7;
+    --accent: #2f6fde;
+    --good: #1f8a4c;
+    --bad: #c2412d;
+    --set: #c96a12;
+    --read: #2f6fde;
+    --wind: #138a7e;
+    --disc: #eef1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c;
+      --surface: #1e232b;
+      --text: #e6e9ee;
+      --muted: #949cab;
+      --border: #313844;
+      --accent: #6a9cf0;
+      --good: #4cbf7a;
+      --bad: #e8735f;
+      --set: #f0a050;
+      --read: #6a9cf0;
+      --wind: #4cc9bb;
+      --disc: #262c36;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  h3 { font-size: 1rem; margin: 18px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
+  p { margin: 0 0 12px; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 999px; padding: 6px 16px; font: inherit; font-size: .9rem; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin: 12px 0; }
+  .rules { margin: 0 0 10px; padding-left: 1.3em; }
+  .rules li { margin-bottom: 6px; }
+  .steps { margin: 8px 0 0; padding-left: 1.3em; }
+  .steps li { margin-bottom: 4px; }
+
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font: 13px system-ui, -apple-system, sans-serif; }
+
+  .pbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: .9rem; color: var(--muted); }
+  .pbar select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
+  .pbar label { display: flex; gap: 6px; align-items: center; }
+  .pbar .grow { flex: 1; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent); }
+  .timer.stop { color: var(--text); }
+  .tally { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+
+  .tag { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .question { font-size: 1.05rem; margin: 6px 0 12px; }
+  .givens { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .readout { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; padding: 8px 12px; font-size: .85rem; }
+  .readout .set { color: var(--muted); }
+  .readout .val { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .asks { display: flex; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 14px; }
+  .ask span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 2px; }
+  .ask input {
+    font: inherit; font-size: 1.1rem; width: 8em; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  }
+  .ask em { font-style: normal; color: var(--muted); margin-left: 4px; }
+  .btn {
+    font: inherit; font-size: .9rem; padding: 7px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 8px 18px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .feedback { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .verdict { font-weight: 700; display: flex; justify-content: space-between; }
+  .verdict.ok { color: var(--good); } .verdict.no { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; margin: 8px 0; }
+  th, td { text-align: left; padding: 6px; border-bottom: 1px solid var(--border); }
+  td { text-align: right; white-space: nowrap; }
+  thead th { color: var(--muted); font-weight: 600; font-size: .8rem; text-align: right; }
+  tr.ok th::after { content: " ✓"; color: var(--good); }
+  tr.no th::after { content: " ✗"; color: var(--bad); }
+
+  details.hint { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; margin: 12px 0; }
+  details.hint > summary { cursor: pointer; padding: 12px 20px; font-weight: 600; }
+  details.hint[open] > summary { border-bottom: 1px solid var(--border); }
+  .hintbody { padding: 12px 20px 16px; }
+  .viz { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: var(--bg); }
+  .vizcap { font-size: .8rem; color: var(--muted); margin: 6px 4px 0; }
+
+  .s-set { stroke: var(--set); } .f-set { fill: var(--set); }
+  .s-read { stroke: var(--read); } .f-read { fill: var(--read); }
+  .s-wind { stroke: var(--wind); } .f-wind { fill: var(--wind); }
+  .f-text { fill: var(--text); } .f-muted { fill: var(--muted); }
+  .s-muted { stroke: var(--muted); } .s-border { stroke: var(--border); } .s-text { stroke: var(--text); }
+  .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+
+  @media (max-width: 560px) {
+    .ask input { width: 7em; }
+    details.hint > summary, .hintbody { padding-left: 14px; padding-right: 14px; }
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<script src="nav.js"></script>
+<main>
+  <h1>CRP-5 drills</h1>
+  <p class="sub">The three flight computer jobs the exam keeps asking for: the wind triangle, pressure and density altitude, and glide paths.
+    Work each one on your CRP-5, type the answer and check. Open the hint for the formulas and the computer setting for the problem in front of you.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="wind" aria-selected="true">Wind triangle</button>
+    <button class="tab" role="tab" data-tab="da" aria-selected="false">Pressure and density altitude</button>
+    <button class="tab" role="tab" data-tab="glide" aria-selected="false">Glide path</button>
+  </div>
+
+  <section id="wind"></section>
+  <section id="da" hidden></section>
+  <section id="glide" hidden></section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id)
+const rad = d => d * Math.PI / 180
+const deg = r => r * 180 / Math.PI
+const norm = d => ((d % 360) + 360) % 360
+const sdiff = (a, b) => ((a - b) % 360 + 540) % 360 - 180
+const adiff = (a, b) => Math.abs(sdiff(a, b))
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1))
+const pick = arr => arr[Math.floor(Math.random() * arr.length)]
+const three = d => String(Math.round(norm(d)) % 360 || 360).padStart(3, '0')
+const fmt = n => Math.round(n).toLocaleString('en-US')
+const num = (n, dp = 0) => Number(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })
+const signed = n => (n >= 0 ? '+' : '−') + num(Math.abs(n), Math.abs(n) < 10 && n % 1 ? 1 : 0)
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
+const ang = a => num(a, a % 1 ? 1 : 0) + '°'
+const NM_FT = 6076.12
+const range = (a, b, step = 1) => Array.from({ length: Math.floor((b - a) / step + 1e-9) + 1 }, (_, i) => a + i * step)
+const IDS = ['wind', 'da', 'glide']
+const exactFtNm = a => Math.tan(rad(a)) * NM_FT
+const SETTINGS_KEY = 'crp5-settings'
+
+const S = {}
+try { Object.assign(S, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')) } catch (e) {}
+const saveSettings = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(S)) } catch (e) {} }
+
+// ---------------------------------------------------------------- answer checks
+// kind 'ang': circular, within tol of ans. kind 'range': anywhere from lo to hi, then ± tol.
+function judge(a, v) {
+  if (a.kind === 'ang') {
+    const err = adiff(v, a.ans)
+    return { ok: err <= a.tol, err, off: Math.round(err) + '°' }
+  }
+  const lo = Math.min(a.lo, a.hi), hi = Math.max(a.lo, a.hi)
+  const err = v < lo ? lo - v : v > hi ? v - hi : 0
+  const dp = a.dp || 0
+  return { ok: err <= a.tol, err, off: err ? num(err, dp) + ' ' + a.unit : '0' }
+}
+
+// ---------------------------------------------------------------- SVG helpers
+const T = (x, y, txt, cls = 'f-text', anchor = 'start', extra = '') =>
+  `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" class="${cls}" ${extra}>${txt}</text>`
+const L = (x1, y1, x2, y2, cls, w = 1, extra = '') =>
+  `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="${cls}" stroke-width="${w}" ${extra}/>`
+const lines = (x, y, arr, cls = 'f-text') =>
+  `<text x="${x}" y="${y}" class="${cls}">` + arr.map((s, i) => `<tspan x="${x}" dy="${i ? 17 : 0}">${s}</tspan>`).join('') + '</text>'
+let clipN = 0
+
+// ---------------------------------------------------------------- CRP-5 views
+// Wind face, wind-up method: track at the index, grommet on the GS arc, wind dot on the TAS arc.
+function windFace(P, rev) {
+  const wca = sdiff(P.th, P.tc)
+  const Dx = P.tas * Math.sin(rad(wca))
+  const Dy = P.tas * Math.cos(rad(wca))
+  const W = 360, H = 250, x0 = 14, y0 = 46
+  let lo = Math.min(P.gs, Dy) - 10
+  let hi = Math.max(P.gs, Dy) + 10
+  let hw = Math.abs(Dx) + 14
+  const s = Math.min(H / (hi - lo), (W / 2) / hw)
+  const mid = (lo + hi) / 2
+  lo = mid - H / 2 / s
+  hi = mid + H / 2 / s
+  hw = W / 2 / s
+  const px = x => x0 + W / 2 + x * s
+  const py = y => y0 + (hi - y) * s
+  const cid = 'wc' + (++clipN)
+  let g = `<defs><clipPath id="${cid}"><rect x="${x0}" y="${y0}" width="${W}" height="${H}" rx="10"/></clipPath></defs>`
+  g += `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" rx="10" fill="var(--surface)" class="s-border" stroke-width="1"/>`
+  let inner = ''
+  const step = hi - lo > 60 ? 10 : 5
+  const arcLabels = []
+  range(Math.ceil(lo / step) * step, hi + step, step).filter(r => r > hw).forEach(r => {
+    const ye = Math.sqrt(r * r - hw * hw)
+    inner += `<path d="M${px(-hw).toFixed(1)} ${py(ye).toFixed(1)} A ${(r * s).toFixed(1)} ${(r * s).toFixed(1)} 0 0 1 ${px(hw).toFixed(1)} ${py(ye).toFixed(1)}" fill="none" class="s-muted" stroke-width="${r % 10 ? 0.5 : 1}"/>`
+    const ly = py(Math.sqrt(r * r - (0.9 * hw) ** 2))
+    if (ly > y0 + 26 && ly < y0 + H - 6 && r % 10 === 0) arcLabels.push(T(x0 + 6, ly - 3, r, 'f-muted halo'))
+  })
+  range(-40, 40, 5).forEach(a => {
+    const r1 = Math.max(0, lo - 40), r2 = hi + 40
+    inner += L(px(r1 * Math.sin(rad(a))), py(r1 * Math.cos(rad(a))), px(r2 * Math.sin(rad(a))), py(r2 * Math.cos(rad(a))), 's-muted', a ? 0.5 : 1, a ? 'stroke-dasharray="3 3"' : '')
+    const ty = hi - 16 / s
+    const tx = ty * Math.tan(rad(a))
+    if (Math.abs(tx) < hw - 10 / s) arcLabels.push(T(px(tx), y0 + 15, Math.abs(a) + '°', 'f-muted halo', 'middle'))
+  })
+  const G = [px(0), py(P.gs)]
+  const D = [px(Dx), py(Dy)]
+  inner += L(G[0], G[1], D[0], D[1], 's-wind', 2.5)
+  g += `<g clip-path="url(#${cid})">${inner}</g>` + arcLabels.join('')
+  g += `<circle cx="${G[0].toFixed(1)}" cy="${G[1].toFixed(1)}" r="7" fill="none" class="s-read" stroke-width="2.5"/>`
+  g += `<circle cx="${D[0].toFixed(1)}" cy="${D[1].toFixed(1)}" r="5.5" class="f-wind"/>`
+  g += `<polygon points="${x0 + W / 2 - 7},${y0 - 12} ${x0 + W / 2 + 7},${y0 - 12} ${x0 + W / 2},${y0 - 2}" class="f-set"/>`
+  g += T(x0 + W / 2, y0 - 18, `Index: track ${three(P.tc)}`, 'f-set', 'middle')
+
+  const side = wca >= 0 ? 'right' : 'left'
+  const wc = Math.abs(Math.round(wca))
+  const X = 392
+  let rows
+  if (P.mode === 'hdg') {
+    rows = [
+      [D, 'f-wind', ['Wind dot on TAS ' + P.tas, rev ? (wc ? `Drift line: WCA ${wc}° ${side}` : 'Centre line: no drift') : 'Read the drift line under it']],
+      [G, 'f-read', [rev ? 'Grommet: GS ' + Math.round(P.gs) + ' kt' : 'Read GS under the grommet']]
+    ]
+  } else {
+    rows = [
+      [G, 'f-read', ['Grommet on GS ' + Math.round(P.gs)]],
+      [D, 'f-wind', wc ? [`Dot: TAS ${P.tas} arc on the`, `${wc}° line, ${side} of centre`] : [`Dot: TAS ${P.tas} arc on the`, 'centre line (no drift)']]
+    ]
+  }
+  // two callouts, at least 50 px apart, clear of the footer text
+  const ys = rows.map(r => Math.max(y0 + 30, Math.min(r[0][1], y0 + H - 110)))
+  if (Math.abs(ys[0] - ys[1]) < 50) {
+    if (ys[0] <= ys[1]) ys[1] = ys[0] + 50
+    else ys[0] = ys[1] + 50
+  }
+  ys.forEach((ly, i) => {
+    const [pt, cls, txt] = rows[i]
+    g += L(pt[0] + 7, pt[1], X - 6, ly - 4, 's-muted', 0.6, 'stroke-dasharray="2 3"')
+    g += lines(X, ly, txt, cls)
+  })
+  let foot
+  if (P.mode === 'hdg') {
+    foot = rev ? [`Heading ${three(P.tc)} ${wca >= 0 ? '+' : '−'} ${wc} = ${three(P.th)}°T`, `GS ${Math.round(P.gs)} kt`] : ['Track at the index, dot on TAS:', 'everything else is a reading.']
+  } else {
+    foot = rev ? [`Turn till the dot is above the`, `grommet: W/V ${three(P.w)}/${Math.round(P.ws)}`] : ['Turn till the dot is straight above', 'the grommet. Read the direction at', 'the index, count arcs for speed.']
+  }
+  g += lines(X, y0 + H - (foot.length - 1) * 17, foot, 'f-text')
+  return `<svg viewBox="0 0 640 ${y0 + H + 12}" role="img" aria-label="CRP-5 wind face for this problem">${g}</svg>`
+}
+
+// Computer side, density altitude: PA against temperature in the airspeed window, DA at the index.
+function daWindows(P, rev) {
+  const T0 = -30, T1 = 45, X0 = 40, X1 = 600
+  const tx = t => X0 + (t - T0) * (X1 - X0) / (T1 - T0)
+  const PAPX = 44, DAPX = 60, IX = 320
+  const ca = 'da' + (++clipN), cb = 'db' + clipN
+  let g = `<defs><clipPath id="${ca}"><rect x="20" y="30" width="600" height="96" rx="10"/></clipPath><clipPath id="${cb}"><rect x="20" y="182" width="600" height="78" rx="10"/></clipPath></defs>`
+  g += T(20, 20, '1. Airspeed window: set pressure altitude against the temperature', 'f-muted')
+  g += `<rect x="20" y="30" width="600" height="96" rx="10" fill="var(--surface)" class="s-border"/>`
+  range(T0, T1, 5).forEach(t => {
+    g += L(tx(t), 66, tx(t), 78, 's-muted')
+    g += T(tx(t), 58, t > 0 ? '+' + t : t, 'f-muted', 'middle')
+  })
+  g += T(28, 44, '°C', 'f-text')
+  g += L(20, 78, 620, 78, 's-border')
+  const xT = tx(P.oat)
+  const shiftA = xT - P.pa / 1000 * PAPX
+  let pa = ''
+  range(-4, 30).forEach(k => {
+    const x = shiftA + k * PAPX / 2
+    pa += L(x, 78, x, k % 2 ? 86 : 92, 's-text')
+    if (k % 2 === 0) pa += T(x, 110, k / 2, 'f-text', 'middle')
+  })
+  g += `<g clip-path="url(#${ca})">${pa}</g>`
+  g += L(xT, 34, xT, 122, 's-set', 2)
+  g += T(20, 172, '2. Density altitude window: read at the index', 'f-muted')
+  g += `<rect x="20" y="182" width="600" height="78" rx="10" fill="var(--surface)" class="s-border"/>`
+  const shiftB = IX - P.daShow / 1000 * DAPX
+  let da = ''
+  range(-6, 40).forEach(k => {
+    const x = shiftB + k * DAPX / 2
+    da += L(x, 200, x, k % 2 ? 208 : 216, 's-text')
+    if (k % 2 === 0) da += T(x, 238, k / 2, 'f-text', 'middle')
+  })
+  g += `<g clip-path="url(#${cb})">${da}</g>`
+  g += `<polygon points="${IX - 8},182 ${IX + 8},182 ${IX},196" class="f-set"/>` + L(IX, 196, IX, 256, 's-set', 2)
+  g += T(IX + 12, 284, rev ? `Index reads ${num(P.daShow / 1000, 1)} → density altitude ≈ ${fmt(Math.round(P.daShow / 100) * 100)} ft` : 'Read the density altitude at the index', rev ? 'f-read' : 'f-muted', 'middle')
+  g += T(620, 300, 'Altitude scales in thousands of feet', 'f-muted', 'end')
+  return `<svg viewBox="0 0 640 308" role="img" aria-label="CRP-5 airspeed and density altitude windows">${g}</svg>`
+}
+
+// Computer side, circular slide rule: inner value A under outer value B, then inner C ↔ outer D.
+function slideRule(R, rev) {
+  const cx = 186, cy = 186
+  const frac = v => { const l = Math.log10(v)
+    return l - Math.floor(l) }
+  const angOf = v => 360 * frac(v)
+  const rot = angOf(R.setOut) - angOf(R.setIn)
+  const P = (r, a) => [cx + r * Math.sin(rad(a)), cy - r * Math.cos(rad(a))]
+  const LBL = [10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90]
+  let g = `<circle cx="${cx}" cy="${cy}" r="178" fill="var(--surface)" class="s-border"/>`
+  g += `<circle cx="${cx}" cy="${cy}" r="148" fill="var(--disc)" class="s-muted" stroke-width="1"/>`
+  range(10, 19.5, 0.5).concat(range(20, 99)).forEach(v => {
+    const major = v % 10 === 0, mid = v % 5 === 0, half = v % 1 !== 0
+    const len = major ? 13 : mid ? 9 : half ? 4 : 6
+    const a1 = angOf(v), a2 = angOf(v) + rot
+    const o1 = P(149, a1), o2 = P(149 + len, a1)
+    const i1 = P(147, a2), i2 = P(147 - len, a2)
+    g += L(o1[0], o1[1], o2[0], o2[1], 's-text', major ? 1.2 : 0.7)
+    g += L(i1[0], i1[1], i2[0], i2[1], 's-text', major ? 1.2 : 0.7)
+  })
+  LBL.forEach(v => {
+    const o = P(170, angOf(v)), i = P(125, angOf(v) + rot)
+    g += T(o[0], o[1] + 4, v, 'f-text', 'middle')
+    g += T(i[0], i[1] + 4, v, 'f-muted', 'middle')
+  })
+  const sp = P(132, angOf(R.setIn) + rot), sq = P(165, angOf(R.setOut))
+  g += L(sp[0], sp[1], sq[0], sq[1], 's-set', 3)
+  const s60 = P(141, angOf(60) + rot)
+  g += `<circle cx="${s60[0].toFixed(1)}" cy="${s60[1].toFixed(1)}" r="4" class="f-set"/>`
+  const ra = angOf(R.readIn) + rot
+  const rp = P(132, ra), rq = P(165, ra)
+  g += L(rp[0], rp[1], rq[0], rq[1], 's-read', 3)
+  g += T(cx, cy - 6, 'outer: fixed scale', 'f-text', 'middle')
+  g += T(cx, cy + 12, 'inner: turning disc', 'f-muted', 'middle')
+  const X = 392
+  g += `<rect x="${X}" y="34" width="14" height="4" class="f-set"/>` + T(X + 22, 40, 'Set', 'f-set')
+  g += lines(X, 62, R.setText, 'f-text')
+  g += `<rect x="${X}" y="${62 + R.setText.length * 17 + 4}" width="14" height="4" class="f-read"/>` + T(X + 22, 62 + R.setText.length * 17 + 10, 'Read', 'f-read')
+  const ry = 62 + R.setText.length * 17 + 32
+  g += lines(X, ry, R.readText, 'f-text')
+  const fy = ry + R.readText.length * 17 + 12
+  g += lines(X, fy, rev ? R.result : ['= ?'], rev ? 'f-read' : 'f-muted')
+  g += lines(X, 340, ['The CRP-5 ignores the decimal', 'point: 31.8, 318 and 3,180 all', 'sit on the same mark.'], 'f-muted')
+  return `<svg viewBox="0 0 640 380" role="img" aria-label="CRP-5 slide rule set for this problem">${g}</svg>`
+}
+
+// ---------------------------------------------------------------- generators
+const PRESETS = { c152: [85, 100], pa28: [100, 125], mixed: [80, 140] }
+const WINDS = { light: [5, 15], moderate: [10, 25], strong: [20, 40] }
+
+function genWind(o) {
+  const r = PRESETS[o.wtas] || PRESETS.c152
+  const wr = WINDS[o.wstr] || WINDS.moderate
+  const tas = rnd(r[0], r[1])
+  const ws = Math.min(rnd(wr[0], wr[1]), Math.round(tas * 0.35))
+  const w = rnd(1, 36) * 10
+  const tc = rnd(1, 360)
+  const rel = rad(w - tc)
+  const wca = deg(Math.asin(ws * Math.sin(rel) / tas))
+  const th = norm(tc + wca)
+  const gs = tas * Math.cos(rad(wca)) - ws * Math.cos(rel)
+  const P = { tc, tas, w, ws, th, gs, mode: o.wmode === 'wind' ? 'wind' : 'hdg', v: 0 }
+  const crossHead = () => {
+    const rl = sdiff(P.w, P.tc)
+    const cross = P.ws * Math.sin(rad(rl)), head = P.ws * Math.cos(rad(rl))
+    const mx = 60 * P.ws / P.tas
+    const where = Math.abs(Math.round(rl)) === 0 ? 'straight on the nose' : Math.abs(Math.round(rl)) === 180 ? 'straight on the tail' :
+      `${Math.abs(Math.round(rl))}° off the nose from the ${cross >= 0 ? 'right' : 'left'}`
+    return `Check: wind ${where}. ` +
+      `Max drift 60 × ${Math.round(P.ws)} ÷ ${P.tas} = ${num(mx, 1)}°, so WCA ≈ ${num(Math.abs(mx * Math.sin(rad(rl))), 0)}°. ` +
+      `${head >= 0 ? 'Headwind' : 'Tailwind'} ≈ ${Math.abs(Math.round(head))} kt, so GS ≈ ${P.tas} ${head >= 0 ? '−' : '+'} ${Math.abs(Math.round(head))} = ${Math.round(P.tas - head)} kt.`
+  }
+  const wcaR = Math.round(sdiff(P.th, P.tc))
+  const side = wcaR >= 0 ? 'right' : 'left'
+  if (P.mode === 'hdg') {
+    let v = o.wmag ? rnd(-10, 10) : 0
+    if (o.wmag && v === 0) v = 4
+    P.v = v
+    const givens = [['True course', three(tc) + '°'], ['TAS', tas + ' kt'], ['W/V', three(w) + '° / ' + ws + ' kt']]
+    if (v) givens.push(['Variation', Math.abs(v) + '° ' + (v > 0 ? 'E' : 'W')])
+    const steps = [
+      `Turn ${three(w)} under the index and pencil the wind dot ${ws} kt straight up from the grommet.`,
+      `Turn the track ${three(tc)} under the index and slide the card until the dot sits on the TAS ${tas} arc.`,
+      (wcaR ? `The dot is on the ${Math.abs(wcaR)}° drift line, ${side} of centre, so steer ${side}: ${three(tc)} ${wcaR >= 0 ? '+' : '−'} ${Math.abs(wcaR)} = <b>${three(th)}°T</b>.` :
+        `The dot is on the centre line: no drift, so heading = track = <b>${three(th)}°T</b>.`) + ` The grommet reads <b>GS ${Math.round(gs)} kt</b>.`
+    ]
+    if (v) steps.push(`Variation ${Math.abs(v)}°${v > 0 ? 'E' : 'W'}, ${v > 0 ? 'east is least' : 'west is best'}: ${three(th)} ${v > 0 ? '−' : '+'} ${Math.abs(v)} = <b>${three(th - v)}°M</b>.`)
+    steps.push(crossHead())
+    return Object.assign(P, {
+      tag: 'Wind triangle', text: v ? 'Find the magnetic heading to steer and the groundspeed.' : 'Find the true heading to steer and the groundspeed.',
+      givens,
+      asks: [
+        { label: v ? 'Magnetic heading' : 'True heading', unit: '°', kind: 'ang', ans: norm(th - v), tol: 2, show: three(th - v) + '°' },
+        { label: 'Groundspeed', unit: 'kt', kind: 'range', lo: gs, hi: gs, tol: 3, show: Math.round(gs) + ' kt' }
+      ],
+      steps, desc: `TC ${three(tc)}, W/V ${three(w)}/${ws}`,
+      viz: rev => windFace(P, rev)
+    })
+  }
+  const TH = Math.round(th) % 360 || 360
+  const GS = Math.round(gs)
+  const dx = tas * Math.sin(rad(TH)) - GS * Math.sin(rad(tc))
+  const dy = tas * Math.cos(rad(TH)) - GS * Math.cos(rad(tc))
+  P.th = TH
+  P.gs = GS
+  P.w = norm(deg(Math.atan2(dx, dy)))
+  P.ws = Math.hypot(dx, dy)
+  const d = Math.round(sdiff(TH, tc))
+  const sd = d >= 0 ? 'right' : 'left'
+  return Object.assign(P, {
+    tag: 'Wind triangle', text: 'Find the wind velocity (true).',
+    givens: [['True heading', three(TH) + '°'], ['TAS', tas + ' kt'], ['Track', three(tc) + '°'], ['Groundspeed', GS + ' kt']],
+    asks: [
+      { label: 'Wind direction', unit: '°', kind: 'ang', ans: P.w, tol: 5, show: three(P.w) + '°' },
+      { label: 'Wind speed', unit: 'kt', kind: 'range', lo: P.ws, hi: P.ws, tol: 3, show: Math.round(P.ws) + ' kt' }
+    ],
+    steps: [
+      `Turn the track ${three(tc)} under the index and slide the grommet onto the GS ${GS} arc.`,
+      d ? `The heading is ${Math.abs(d)}° ${sd} of the track, so pencil a dot where the TAS ${tas} arc crosses the ${Math.abs(d)}° drift line on the ${sd}.` :
+        `Heading and track are the same, so pencil the dot where the TAS ${tas} arc crosses the centre line.`,
+      `Turn the disc until the dot is straight above the grommet. The index reads <b>${three(P.w)}°</b> and the dot is <b>${Math.round(P.ws)} kt</b> above the grommet.`,
+      crossHead()
+    ],
+    desc: `HDG ${three(TH)}, TR ${three(tc)}`,
+    viz: rev => windFace(P, rev)
+  })
+}
+
+function daExact(pa, t) {
+  const d = Math.pow(1 - 6.8756e-6 * pa, 5.2559)
+  const s = d * 288.15 / (t + 273.15)
+  return 145442.16 * (1 - Math.pow(s, 0.234969))
+}
+
+function genDA(o) {
+  const daOnly = o.damode === 'da'
+  const elev = daOnly ? 0 : rnd(0, 40) * 100
+  const qnh = rnd(985, 1035)
+  const pa27 = daOnly ? rnd(0, 60) * 100 : elev + (1013 - qnh) * 27
+  const pa30 = daOnly ? pa27 : elev + (1013 - qnh) * 30
+  const isaAt = p => 15 - 2 * p / 1000
+  const oat = Math.max(-25, Math.min(40, Math.round(isaAt(pa27) + rnd(-12, 22))))
+  const cands = [pa27, pa30].flatMap(p => [p + 120 * (oat - isaAt(p)), daExact(p, oat)])
+  const dev = oat - isaAt(pa27)
+  const P = { pa: pa27, oat, daShow: daExact(pa27, oat) }
+  const steps = []
+  if (!daOnly) steps.push(`Pressure altitude = ${fmt(elev)} + (1013 − ${qnh}) × 27 = <b>${fmt(pa27)} ft</b>${qnh === 1013 ? '' : ` (with 30 ft/hPa: ${fmt(pa30)} ft)`}.`)
+  steps.push(
+    `ISA temperature at ${fmt(pa27)} ft = 15 − 2 × ${num(pa27 / 1000, 1)} = ${num(isaAt(pa27), 1)} °C.`,
+    `Deviation = ${oat} − ${num(isaAt(pa27), 1)} = ISA ${signed(dev)}.`,
+    `Density altitude ≈ ${fmt(pa27)} ${dev >= 0 ? '+' : '−'} 120 × ${num(Math.abs(dev), 1)} = <b>${fmt(pa27 + 120 * dev)} ft</b>.`,
+    `On the CRP-5: ${num(pa27 / 1000, 1)} on the pressure altitude scale under ${oat > 0 ? '+' : ''}${oat} °C, and the density altitude window reads about <b>${fmt(Math.round(P.daShow / 100) * 100)} ft</b>. The 120 ft rule and the computer agree to within about 100 ft.`
+  )
+  const asks = []
+  if (!daOnly) asks.push({ label: 'Pressure altitude', unit: 'ft', kind: 'range', lo: Math.min(pa27, pa30), hi: Math.max(pa27, pa30), tol: 30, show: fmt(pa27) + ' ft' })
+  asks.push({ label: 'Density altitude', unit: 'ft', kind: 'range', lo: Math.min(...cands), hi: Math.max(...cands), tol: 150, show: '≈ ' + fmt(pa27 + 120 * dev) + ' ft' })
+  return Object.assign(P, {
+    tag: 'Pressure and density altitude',
+    text: daOnly ? 'Find the density altitude.' : 'Find the pressure altitude and the density altitude at the aerodrome.',
+    givens: daOnly ? [['Pressure altitude', fmt(pa27) + ' ft'], ['OAT', (oat > 0 ? '+' : '') + oat + ' °C']] :
+      [['Elevation', fmt(elev) + ' ft'], ['QNH', qnh + ' hPa'], ['OAT', (oat > 0 ? '+' : '') + oat + ' °C']],
+    asks, steps,
+    desc: daOnly ? `PA ${fmt(pa27)}, ${oat} °C` : `Elev ${fmt(elev)}, QNH ${qnh}, ${oat} °C`,
+    viz: rev => daWindows(P, rev)
+  })
+}
+
+const GLIDE_ANGLES = [2.5, 3, 3, 3, 3.5, 4, 4.5, 5, 5.5]
+
+function genGlide(o) {
+  const type = o.gtype && o.gtype !== 'mixed' ? o.gtype : pick(['rod', 'rod', 'grad', 'height', 'angle'])
+  const a = pick(GLIDE_ANGLES)
+  const ex = exactFtNm(a), rule = a * 100
+  if (type === 'rod') {
+    const gs = rnd(12, 28) * 5
+    const lo = rule * gs / 60, hi = ex * gs / 60
+    return {
+      tag: 'Glide path · rate of descent', text: `You fly a ${ang(a)} glide path at a groundspeed of ${gs} kt. What rate of descent keeps you on it?`,
+      givens: [['Glide path', ang(a)], ['Groundspeed', gs + ' kt']],
+      asks: [{ label: 'Rate of descent', unit: 'ft/min', kind: 'range', lo, hi, tol: hi * 0.03, show: fmt(hi / 10) + '0 ft/min' }],
+      steps: [
+        `ft per NM: ${ang(a)} × 100 = ${fmt(rule)} (exact ${fmt(ex)}).`,
+        `NM per minute = ${gs} ÷ 60 = ${num(gs / 60, 2)}.`,
+        `ROD = ${fmt(ex)} × ${num(gs / 60, 2)} = <b>${fmt(hi)} ft/min</b> (${fmt(lo)} with the ×100 rule).` + (a === 3 ? ` Shortcut for 3°: GS × 5 = ${fmt(gs * 5)}.` : ` Shortcut: GS × 5 × ${ang(a)} ÷ 3 = ${fmt(gs * 5 * a / 3)}.`),
+        `On the CRP-5: 60 ▲ under ${gs} on the outer scale, then above ${num(ex / 10, 1)} on the inner scale read ${num(hi / 10, 1)} → ${fmt(hi / 10)}0 ft/min.`
+      ],
+      desc: `${ang(a)} at ${gs} kt`,
+      viz: rev => slideRule({ setIn: 60, setOut: gs, readIn: ex, setText: ['Inner 60 ▲ (speed index)', `under GS ${gs} on the outer scale.`], readText: [`Find ${fmt(ex)} ft/NM on the inner`, 'scale, read the outer scale above it.'], result: [`${num(hi / 10, 1)} → ${fmt(hi / 10)}0 ft/min`] }, rev)
+    }
+  }
+  if (type === 'grad') {
+    const d = rnd(3, 10)
+    const h = Math.round(ex * d / 50) * 50
+    const f = h / d
+    const exAng = deg(Math.atan(f / NM_FT)), ruleAng = f / 100
+    return {
+      tag: 'Glide path · from height and distance', text: `You are ${fmt(h)} ft above the threshold, ${d} NM out. What gradient (ft/NM) and glide path angle would take you to the threshold?`,
+      givens: [['Height above threshold', fmt(h) + ' ft'], ['Distance', d + ' NM']],
+      asks: [
+        { label: 'Gradient', unit: 'ft/NM', kind: 'range', lo: f, hi: f, tol: Math.max(5, f * 0.02), show: fmt(f) + ' ft/NM' },
+        { label: 'Angle', unit: '°', kind: 'range', lo: ruleAng, hi: exAng, tol: 0.2, dp: 1, show: num(exAng, 1) + '°' }
+      ],
+      steps: [
+        `ft per NM = ${fmt(h)} ÷ ${d} = <b>${fmt(f)} ft/NM</b>.`,
+        `Angle ≈ ft/NM ÷ 100 = ${num(ruleAng, 1)}° (1-in-60 rule). Exact: ${num(exAng, 2)}°, so ${num(exAng, 1)}°.`,
+        `On the CRP-5: ${d} on the inner scale under ${fmt(h)} on the outer, then read ${fmt(f)} above the inner 10.`
+      ],
+      desc: `${fmt(h)} ft at ${d} NM`,
+      viz: rev => slideRule({ setIn: d, setOut: h, readIn: 10, setText: [`Inner ${d} (distance) under`, `outer ${fmt(h)} (height).`], readText: ['Read the outer scale above', 'the inner 10 (the unit index).'], result: [`${fmt(f)} ft/NM`, `÷ 100 ≈ ${num(ruleAng, 1)}°`] }, rev)
+    }
+  }
+  if (type === 'height') {
+    const d = rnd(4, 16) / 2
+    const lo = rule * d, hi = ex * d
+    return {
+      tag: 'Glide path · height check', text: `On a ${ang(a)} glide path, how high above the threshold should you be ${num(d, d % 1 ? 1 : 0)} NM out?`,
+      givens: [['Glide path', ang(a)], ['Distance', num(d, d % 1 ? 1 : 0) + ' NM']],
+      asks: [{ label: 'Height above threshold', unit: 'ft', kind: 'range', lo, hi, tol: hi * 0.03, show: fmt(hi) + ' ft' }],
+      steps: [
+        `ft per NM: ${ang(a)} × 100 = ${fmt(rule)} (exact ${fmt(ex)}).`,
+        `Height = ${fmt(ex)} × ${num(d, 1)} = <b>${fmt(hi)} ft</b> (${fmt(lo)} with the ×100 rule). Add the threshold elevation for an altitude on QNH.`,
+        `On the CRP-5: inner 10 under ${fmt(ex)} on the outer, then read the outer scale above ${num(d, 1)} on the inner.`
+      ],
+      desc: `${ang(a)}, ${num(d, 1)} NM`,
+      viz: rev => slideRule({ setIn: 10, setOut: ex, readIn: d, setText: ['Inner 10 (unit index) under', `outer ${fmt(ex)} (ft per NM).`], readText: [`Find ${num(d, 1)} NM on the inner scale,`, 'read the outer scale above it.'], result: [`${fmt(hi)} ft above the threshold`] }, rev)
+    }
+  }
+  const gs = rnd(12, 28) * 5
+  const rod = Math.round(ex * gs / 60 / 10) * 10
+  const f = rod * 60 / gs
+  const exAng = deg(Math.atan(f / NM_FT)), ruleAng = f / 100
+  return {
+    tag: 'Glide path · angle from a rate', text: `At a groundspeed of ${gs} kt you need ${fmt(rod)} ft/min to stay on the glide path. What is the glide path angle?`,
+    givens: [['Groundspeed', gs + ' kt'], ['Rate of descent', fmt(rod) + ' ft/min']],
+    asks: [{ label: 'Angle', unit: '°', kind: 'range', lo: ruleAng, hi: exAng, tol: 0.2, dp: 1, show: num(exAng, 1) + '°' }],
+    steps: [
+      `NM per minute = ${gs} ÷ 60 = ${num(gs / 60, 2)}.`,
+      `ft per NM = ${fmt(rod)} ÷ ${num(gs / 60, 2)} = ${fmt(f)}.`,
+      `Angle ≈ ${fmt(f)} ÷ 100 = ${num(ruleAng, 1)}° (exact ${num(exAng, 2)}°). Answer: <b>about ${num(Math.round(exAng * 2) / 2, 1)}°</b>.`,
+      `On the CRP-5: 60 ▲ under ${gs}, find ${fmt(rod)} on the outer scale and read ${num(f / 10, 1)} → ${fmt(f)} ft/NM below it on the inner.`
+    ],
+    desc: `${fmt(rod)} ft/min at ${gs} kt`,
+    viz: rev => slideRule({ setIn: 60, setOut: gs, readIn: f, setText: ['Inner 60 ▲ (speed index)', `under GS ${gs} on the outer scale.`], readText: [`Find ROD ${fmt(rod)} on the outer`, 'scale, read the inner scale below it.'], result: [`${fmt(f)} ft/NM`, `÷ 100 ≈ ${num(ruleAng, 1)}°`] }, rev)
+  }
+}
+
+// ---------------------------------------------------------------- hint text
+const HINTS = {
+  wind: `
+    <h3>Formulas</h3>
+    <ul class="rules">
+      <li><b>Wind angle</b> = the difference between the wind direction and your track. Wind is where it blows <i>from</i>, in degrees true on forecasts and METARs.</li>
+      <li><b>Max drift</b> = 60 × wind speed ÷ TAS. That's what you'd get with a 90° crosswind.</li>
+      <li><b>WCA ≈ max drift × crosswind share.</b> Clock code: 15° off → ¼, 30° → ½, 45° → ¾, 60° or more → all of it.</li>
+      <li><b>Headwind share:</b> 0° all, 30° 0.9, 45° 0.7, 60° ½, 90° none. <b>GS ≈ TAS − headwind</b> (plus a tailwind).</li>
+      <li><b>Which way:</b> wind from the left → steer left of track (subtract). From the right → add. Drift is the opposite of the WCA.</li>
+      <li><b>Variation last:</b> east is least, west is best. MH = TH − E, MH = TH + W.</li>
+    </ul>
+    <h3>On the CRP-5 (wind up)</h3>
+    <ol class="steps">
+      <li><b>Heading and GS:</b> wind direction under the index, pencil the dot <i>up</i> from the grommet by the wind speed. Turn the track under the index. Slide the dot onto the TAS arc. Drift line under the dot = WCA, side of the dot = which way to steer, grommet = GS.</li>
+      <li><b>Finding the wind:</b> track under the index, grommet on the GS arc. Pencil a dot where the TAS arc crosses the drift line (heading minus track) on the heading's side. Turn until the dot is straight above the grommet: the index reads the direction, the gap is the speed.</li>
+    </ol>`,
+  da: `
+    <h3>Formulas</h3>
+    <ul class="rules">
+      <li><b>Pressure altitude</b> = elevation + (1013 − QNH) × 27. Your question bank uses 27 ft per hPa, and 30 is accepted too. Low QNH → PA higher than the elevation.</li>
+      <li><b>ISA temperature</b> = 15 °C − 2 °C per 1,000 ft of pressure altitude.</li>
+      <li><b>ISA deviation</b> = OAT − ISA temperature.</li>
+      <li><b>Density altitude ≈ PA + 120 ft × deviation.</b> Hot → higher, cold → lower.</li>
+    </ul>
+    <h3>On the CRP-5</h3>
+    <ol class="steps">
+      <li>Work out the pressure altitude first. The computer can't do that step.</li>
+      <li>Computer side, <b>airspeed window</b>: turn the disc until the pressure altitude (thousands of feet) sits against the outside air temperature. Watch the + and − on the temperature scale.</li>
+      <li>Without moving the disc, read the <b>density altitude window</b> at its index.</li>
+    </ol>
+    <p class="muted">The picture below shows how the two windows work together for this problem. Your computer's scales are curved and spaced differently.</p>`,
+  glide: `
+    <h3>Formulas</h3>
+    <ul class="rules">
+      <li><b>ft per NM ≈ angle × 100</b> (1-in-60 rule). Exact is about × 106: 3° = 318 ft/NM. Both are accepted.</li>
+      <li><b>Height on the path</b> = ft/NM × distance from the threshold. Add the threshold elevation for an altitude on QNH.</li>
+      <li><b>Rate of descent</b> = ft/NM × GS ÷ 60. On 3° that's about <b>GS × 5</b>. For other angles use GS × 5 × angle ÷ 3.</li>
+      <li><b>Angle from a rate:</b> ft/NM = ROD × 60 ÷ GS, then ÷ 100.</li>
+      <li>A headwind lowers the GS, so the rate drops. The angle stays the same.</li>
+    </ul>
+    <h3>On the CRP-5</h3>
+    <ol class="steps">
+      <li>The computer side is a circular slide rule: whatever ratio you set between the inner and outer scales holds all the way round.</li>
+      <li><b>Rates:</b> put the inner <b>60 ▲</b> under the GS on the outer scale. Now every inner number (per NM) sits under its outer number (per minute): ft/NM on the inner → ft/min on the outer.</li>
+      <li><b>Multiply and divide:</b> the inner <b>10</b> is the unit index. 10 under the ft/NM, then any distance on the inner sits under its height on the outer.</li>
+      <li>Place the decimal point yourself with a rough estimate.</li>
+    </ol>`
+}
+
+const OPTS = {
+  wind: [
+    { k: 'wmode', label: 'Problem', o: [['hdg', 'find heading and GS'], ['wind', 'find the wind']] },
+    { k: 'wtas', label: 'TAS', o: [['c152', '85–100 kt (C152)'], ['pa28', '100–125 kt (PA-28)'], ['mixed', '80–140 kt (mixed)']] },
+    { k: 'wstr', label: 'Wind', o: [['light', 'light, 5–15 kt'], ['moderate', 'moderate, 10–25 kt'], ['strong', 'strong, 20–40 kt']] },
+    { k: 'wmag', label: 'Add variation', check: true, only: s => s.wmode !== 'wind' }
+  ],
+  da: [
+    { k: 'damode', label: 'Given', o: [['both', 'elevation, QNH, OAT (find PA and DA)'], ['da', 'PA and OAT (find DA)']] }
+  ],
+  glide: [
+    { k: 'gtype', label: 'Questions', o: [['mixed', 'mixed'], ['rod', 'rate of descent'], ['grad', 'gradient from height and distance'], ['height', 'height on the path'], ['angle', 'angle from a rate']] }
+  ]
+}
+const GEN = { wind: genWind, da: genDA, glide: genGlide }
+
+// ---------------------------------------------------------------- drill engine
+function makeDrill(id) {
+  const root = $(id)
+  const opts = OPTS[id]
+  opts.forEach(op => { if (S[op.k] === undefined) S[op.k] = op.check ? false : op.o[0][0] })
+  root.innerHTML = `
+    <div class="pbar">
+      ${opts.map(op => op.check ?
+        `<label><input type="checkbox" data-k="${op.k}"> ${op.label}</label>` :
+        `<label>${op.label} <select data-k="${op.k}">${op.o.map(x => `<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>`).join('')}
+      <span class="grow"></span>
+      <span class="timer" id="${id}Tm">0:00</span>
+    </div>
+    <div class="tally" id="${id}Tally">Nothing answered yet.</div>
+    <form class="panel" id="${id}Form" autocomplete="off">
+      <div class="tag" id="${id}Tag"></div>
+      <p class="question" id="${id}Q"></p>
+      <div class="givens" id="${id}Giv"></div>
+      <div class="asks" id="${id}Ins"></div>
+      <div class="btnrow">
+        <button class="btn primary" id="${id}Chk" type="submit">Check</button>
+        <button class="btn" id="${id}Rev" type="button">Show answer</button>
+        <button class="btn primary" id="${id}Nxt" type="button" hidden>Next problem</button>
+      </div>
+      <div class="feedback" id="${id}Fb" hidden></div>
+    </form>
+    <details class="hint" id="${id}Hint">
+      <summary>Hint: formulas and the CRP-5</summary>
+      <div class="hintbody">
+        ${HINTS[id]}
+        <h3>This problem on the CRP-5</h3>
+        <div class="viz" id="${id}Viz"></div>
+        <p class="vizcap">The readings fill in once you check or show the answer.</p>
+      </div>
+    </details>`
+  let P = null, answered = false, t0 = 0, tick = null
+  const hist = []
+  const ctl = [...root.querySelectorAll('[data-k]')]
+  const sync = () => ctl.forEach(c => {
+    const op = opts.find(x => x.k === c.dataset.k)
+    if (c.type === 'checkbox') c.checked = !!S[op.k]
+    else c.value = S[op.k]
+    if (op.only) { c.disabled = !op.only(S)
+      c.parentElement.style.opacity = c.disabled ? 0.45 : 1 }
+  })
+  ctl.forEach(c => c.addEventListener('change', () => {
+    S[c.dataset.k] = c.type === 'checkbox' ? c.checked : c.value
+    saveSettings()
+    sync()
+    next()
+  }))
+  function next() {
+    P = GEN[id](S)
+    answered = false
+    $(id + 'Tag').textContent = P.tag
+    $(id + 'Q').textContent = P.text
+    $(id + 'Giv').innerHTML = P.givens.map(g => `<div class="readout"><div class="set">${g[0]}</div><div class="val">${g[1]}</div></div>`).join('')
+    $(id + 'Ins').innerHTML = P.asks.map((a, i) => `<label class="ask"><span>${a.label}</span><input id="${id}A${i}" inputmode="decimal"><em>${a.unit}</em></label>`).join('')
+    $(id + 'Fb').hidden = true
+    $(id + 'Chk').hidden = false
+    $(id + 'Rev').hidden = false
+    $(id + 'Nxt').hidden = true
+    $(id + 'Viz').innerHTML = P.viz(false)
+    clearInterval(tick)
+    t0 = performance.now()
+    $(id + 'Tm').textContent = '0:00'
+    $(id + 'Tm').classList.remove('stop')
+    tick = setInterval(() => { $(id + 'Tm').textContent = mmss((performance.now() - t0) / 1000) }, 250)
+  }
+  function check(reveal) {
+    if (answered) return
+    answered = true
+    clearInterval(tick)
+    const t = (performance.now() - t0) / 1000
+    $(id + 'Tm').textContent = mmss(t)
+    $(id + 'Tm').classList.add('stop')
+    const rows = P.asks.map((a, i) => {
+      const el = $(id + 'A' + i)
+      const v = parseFloat(el.value.replace(/,/g, '').replace(/\s/g, ''))
+      el.disabled = true
+      const has = Number.isFinite(v)
+      const j = has ? judge(a, v) : { ok: false, off: '—' }
+      return { a, v, has, ok: !reveal && j.ok, off: j.off }
+    })
+    const ok = rows.every(r => r.ok)
+    hist.unshift({ ok, t })
+    const good = hist.filter(h => h.ok).length
+    let streak = 0
+    for (const h of hist) {
+      if (!h.ok) break
+      streak++
+    }
+    const avg = hist.reduce((s, h) => s + h.t, 0) / hist.length
+    $(id + 'Tally').textContent = `${good} of ${hist.length} correct · average ${mmss(avg)} · streak ${streak}`
+    $(id + 'Fb').innerHTML =
+      `<div class="verdict ${ok ? 'ok' : 'no'}"><span>${ok ? 'Correct' : reveal ? 'Answer shown' : 'Not quite'}</span><span>${mmss(t)}</span></div>` +
+      '<table><thead><tr><th></th><th>You</th><th>Answer</th><th>Off by</th></tr></thead><tbody>' +
+      rows.map(r => `<tr class="${r.ok ? 'ok' : 'no'}"><th>${r.a.label}</th><td>${r.has ? num(r.v, r.a.dp || 0) + (r.a.kind === 'ang' ? '°' : ' ' + r.a.unit) : '—'}</td><td>${r.a.show}</td><td>${r.has ? r.off : '—'}</td></tr>`).join('') +
+      '</tbody></table><ol class="steps">' + P.steps.map(s => `<li>${s}</li>`).join('') + '</ol>'
+    $(id + 'Fb').hidden = false
+    $(id + 'Chk').hidden = true
+    $(id + 'Rev').hidden = true
+    $(id + 'Nxt').hidden = false
+    $(id + 'Viz').innerHTML = P.viz(true)
+    $(id + 'Nxt').focus({ preventScroll: true })
+  }
+  $(id + 'Form').addEventListener('submit', e => {
+    e.preventDefault()
+    if (answered) next()
+    else check(false)
+  })
+  $(id + 'Ins').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return
+    const empty = [...$(id + 'Ins').querySelectorAll('input')].find(x => !x.value && x !== e.target)
+    if (empty) {
+      e.preventDefault()
+      empty.focus()
+    }
+  })
+  $(id + 'Rev').addEventListener('click', () => check(true))
+  $(id + 'Nxt').addEventListener('click', next)
+  sync()
+  next()
+}
+
+IDS.forEach(makeDrill)
+
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', String(x === b)))
+  IDS.forEach(id => { $(id).hidden = id !== b.dataset.tab })
+  try { localStorage.setItem('crp5-tab', b.dataset.tab) } catch (e) {}
+}))
+try {
+  const last = localStorage.getItem('crp5-tab')
+  const btn = last && document.querySelector(`.tab[data-tab="${last}"]`)
+  if (btn) btn.click()
+} catch (e) {}
+}
+</script>
+</body>
+</html>

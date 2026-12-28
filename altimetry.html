@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altimeter Settings</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --text: #1d2330;
+    --muted: #6a7282;
+    --border: #dde1e7;
+    --accent: #2f6fde;
+    --good: #1f8a4c;
+    --bad: #c2412d;
+    --qfe: #1f8a4c;
+    --qnh: #2f6fde;
+    --std: #c96a12;
+    --ground: #d9dfcf;
+    --ground-edge: #a9b39a;
+    --sea: #d3e3f6;
+    --runway: #59606b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c;
+      --surface: #1e232b;
+      --text: #e6e9ee;
+      --muted: #949cab;
+      --border: #313844;
+      --accent: #6a9cf0;
+      --good: #4cbf7a;
+      --bad: #e8735f;
+      --qfe: #4cbf7a;
+      --qnh: #6a9cf0;
+      --std: #f0a050;
+      --ground: #2a3328;
+      --ground-edge: #47543f;
+      --sea: #1b2a3d;
+      --runway: #9aa2ae;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 36px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .9rem; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .qfe { color: var(--qfe); } .qnh { color: var(--qnh); } .std { color: var(--std); }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .tab {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 999px; padding: 6px 16px; font: inherit; font-size: .9rem; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin: 12px 0; }
+  .rules { margin: 0; padding-left: 1.3em; }
+  .rules li { margin-bottom: 6px; }
+
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font: 12px system-ui, -apple-system, sans-serif; }
+
+  .sliders { display: grid; gap: 10px; margin-top: 12px; }
+  .sliders label { display: grid; grid-template-columns: 170px 1fr 90px; gap: 10px; align-items: center; font-size: .9rem; }
+  .sliders output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+
+  .readouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .readout { border: 1px solid var(--border); border-left-width: 4px; border-radius: 10px; padding: 10px 12px; font-size: .85rem; }
+  .readout.qfe { border-left-color: var(--qfe); } .readout.qnh { border-left-color: var(--qnh); } .readout.std { border-left-color: var(--std); }
+  .readout .set { color: var(--muted); }
+  .readout .val { font-size: 1.35rem; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .readout .what { color: var(--text); }
+  .readout .calc { color: var(--muted); font-size: .8rem; margin-top: 4px; }
+
+  .knob { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: .9rem; }
+  .knob .window { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: center; border: 1px solid var(--border); border-radius: 8px; padding: 2px 8px; }
+  .knob .reading { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .btn {
+    font: inherit; font-size: .85rem; padding: 4px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 8px 18px; font-size: .95rem; }
+  #knobNote { flex-basis: 100%; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+
+  .steps { margin: 8px 0 0; padding-left: 1.3em; }
+  .steps li { margin-bottom: 4px; }
+
+  /* Practice */
+  .pbar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; font-size: .9rem; color: var(--muted); }
+  .pbar select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; }
+  .question { font-size: 1.1rem; margin: 6px 0 14px; }
+  .tag { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .answer-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .answer-row input {
+    font: inherit; font-size: 1.1rem; width: 9em; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  }
+  .options { display: grid; gap: 8px; }
+  .option {
+    text-align: left; font: inherit; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  }
+  .option.right { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+  .option.wrong { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+  .feedback { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .verdict { font-weight: 700; }
+  .verdict.ok { color: var(--good); } .verdict.no { color: var(--bad); }
+
+  @media (max-width: 560px) {
+    .sliders label { grid-template-columns: 1fr 80px; }
+    .sliders label span { grid-column: 1 / -1; }
+    .readouts { grid-template-columns: 1fr; }
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<script src="nav.js"></script>
+<main>
+  <h1>Altimeter settings: QFE, QNH, 1013</h1>
+  <p class="sub">See how the three settings relate, then practise the calculations from the exam.</p>
+  <p class="muted" style="font-size:.85rem;margin:-12px 0 16px">Working it on a flight computer? Try the <a href="crp5.html">CRP-5 drills</a>.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabLearn" aria-selected="true">Understand</button>
+    <button class="tab" role="tab" id="tabPractice" aria-selected="false">Practise</button>
+  </div>
+
+  <!-- ============================================================ LEARN -->
+  <section id="learn">
+    <h2>The one idea</h2>
+    <p>An altimeter is a barometer. It measures the air pressure outside and shows how far you are
+      <em>above the pressure you dialled into the little window</em> (the subscale). The setting decides where
+      “zero” is:</p>
+    <div class="panel">
+      <ul class="rules">
+        <li><b class="qfe">QFE</b>: the pressure at the aerodrome. Zero = the aerodrome, so it reads <b>height</b> above the aerodrome (0 on the runway).</li>
+        <li><b class="qnh">QNH</b>: the pressure reduced to sea level. Zero = mean sea level, so it reads <b>altitude</b> (aerodrome elevation on the runway).</li>
+        <li><b class="std">1013 hPa</b> (standard, QNE): zero = wherever the pressure is 1013.25 hPa, so it reads <b>pressure altitude</b>; divide by 100 for the <b>flight level</b>.</li>
+      </ul>
+    </div>
+
+    <h2>Three rules that solve almost every question</h2>
+    <div class="panel">
+      <ol class="rules">
+        <li><b>1 hPa ≈ 27 ft</b> near sea level. Your question bank uses 27; many books round to 30. (In metres, about 8 m.)</li>
+        <li><b>Window up, reading up.</b> Turn the subscale up 1 hPa and the needle goes up 27 ft. So the
+          change in reading = change in setting × 27.</li>
+        <li><b>High to low, look out below.</b> Flying into lower pressure (or colder air) without
+          resetting, the altimeter reads too high: you are lower than it says.</li>
+      </ol>
+    </div>
+
+    <h2>Explore</h2>
+    <p>Drag the sliders. The three coloured arrows are the three altimeter readings, each measured from its own zero.</p>
+    <div class="panel">
+      <svg id="explorer" viewBox="0 0 700 380" role="img" aria-label="Side view showing sea level, the aerodrome and the 1013 hPa level, with the aircraft's height, altitude and pressure altitude"></svg>
+      <div class="sliders">
+        <label><span>QNH (sea-level pressure)</span><input type="range" id="exQnh" min="980" max="1040" step="1"><output id="exQnhOut"></output></label>
+        <label><span>Aerodrome elevation</span><input type="range" id="exElev" min="0" max="3000" step="50"><output id="exElevOut"></output></label>
+        <label><span>Aircraft altitude (AMSL)</span><input type="range" id="exAlt" min="0" max="9000" step="100"><output id="exAltOut"></output></label>
+      </div>
+      <div class="readouts">
+        <div class="readout qfe">
+          <div class="set">Set <b class="qfe">QFE <span id="roQfe"></span></b></div>
+          <div class="val" id="roH"></div>
+          <div class="what">height above aerodrome</div>
+          <div class="calc" id="roHCalc"></div>
+        </div>
+        <div class="readout qnh">
+          <div class="set">Set <b class="qnh">QNH <span id="roQnh"></span></b></div>
+          <div class="val" id="roA"></div>
+          <div class="what">altitude above sea level</div>
+          <div class="calc" id="roACalc"></div>
+        </div>
+        <div class="readout std">
+          <div class="set">Set <b class="std">1013 hPa</b></div>
+          <div class="val" id="roP"></div>
+          <div class="what">pressure altitude <span id="roFl"></span></div>
+          <div class="calc" id="roPCalc"></div>
+        </div>
+      </div>
+      <div class="knob">
+        <span>Turn the knob:</span>
+        <button class="btn" id="knobDown" aria-label="Subscale down 1 hPa">−</button>
+        <span class="window" id="knobWindow"></span>
+        <button class="btn" id="knobUp" aria-label="Subscale up 1 hPa">+</button>
+        <span>altimeter reads <span class="reading" id="knobReading"></span></span>
+        <span>
+          <button class="btn" data-set="qfe">QFE</button>
+          <button class="btn" data-set="qnh">QNH</button>
+          <button class="btn" data-set="std">1013</button>
+        </span>
+        <span id="knobNote"></span>
+      </div>
+    </div>
+    <p class="muted">Things to notice: QFE is always lower than QNH at an aerodrome above sea level (by elevation ÷ 27).
+      When QNH is below 1013, the 1013 level sits below sea level, so pressure altitude is <em>higher</em> than altitude. When QNH is above 1013 it's the other way round.</p>
+
+    <h2>High to low, look out below</h2>
+    <p>You set QNH at departure and fly toward lower pressure without updating it. The altimeter keeps showing the same number,
+      but you are following a pressure level that slopes down toward the low.</p>
+    <div class="panel">
+      <svg id="h2l" viewBox="0 0 700 260" role="img" aria-label="Aircraft following a sloping pressure level from high to low pressure, ending lower than indicated"></svg>
+      <div class="sliders">
+        <label><span>QNH at departure (set)</span><input type="range" id="hlA" min="1000" max="1040" step="1"><output id="hlAOut"></output></label>
+        <label><span>Actual QNH where you are</span><input type="range" id="hlB" min="980" max="1040" step="1"><output id="hlBOut"></output></label>
+        <label><span>Altimeter reading</span><input type="range" id="hlInd" min="1500" max="6000" step="100"><output id="hlIndOut"></output></label>
+      </div>
+      <p id="hlText" style="margin-top:12px"></p>
+    </div>
+    <p class="muted">Temperature does the same thing: in air colder than ISA the pressure levels are squashed closer together, so you are again lower
+      than indicated (roughly 4% of your height for every 10 °C below ISA). Warm air: higher than indicated.</p>
+
+    <h2>Which setting when</h2>
+    <div class="panel">
+      <table>
+        <tr><th>Situation</th><th>Setting</th><th>Altimeter shows</th></tr>
+        <tr><td>On the ground before departure</td><td class="qnh">QNH</td><td>aerodrome elevation (0 if QFE is used)</td></tr>
+        <tr><td>At or below the transition altitude</td><td class="qnh">QNH</td><td>altitude, e.g. “2500 ft”</td></tr>
+        <tr><td>Climbing through the transition altitude</td><td class="std">change to 1013</td><td>flight level, e.g. “FL75”</td></tr>
+        <tr><td>Descending through the transition level</td><td class="qnh">change to QNH</td><td>altitude</td></tr>
+      </table>
+      <p class="muted" style="margin-top:10px">Transition altitude: last level given as altitude. Transition level: first usable flight level above it; it changes with QNH.
+        The gap between them is the transition layer. In FIR Warszawa (EPWW) the transition altitude is 6500 ft (2000 m) AMSL.</p>
+    </div>
+
+    <h2>Density altitude</h2>
+    <p>Pressure altitude corrected for temperature: the altitude in the ISA where the air would be this thin. It's about performance, not about the altimeter.
+      Hot, high, humid → high density altitude → longer take-off, weaker climb.</p>
+    <div class="panel">
+      <div class="sliders">
+        <label><span>Aerodrome elevation</span><input type="range" id="daElev" min="0" max="5000" step="100"><output id="daElevOut"></output></label>
+        <label><span>QNH</span><input type="range" id="daQnh" min="980" max="1040" step="1"><output id="daQnhOut"></output></label>
+        <label><span>Outside air temperature</span><input type="range" id="daOat" min="-20" max="40" step="1"><output id="daOatOut"></output></label>
+      </div>
+      <ol class="steps" id="daSteps"></ol>
+    </div>
+  </section>
+
+  <!-- ========================================================= PRACTICE -->
+  <section id="practice" hidden>
+    <div class="pbar">
+      <label>Questions
+        <select id="pMode">
+          <option value="all">calculations and concepts</option>
+          <option value="calc">calculations only</option>
+          <option value="concept">concepts only</option>
+        </select>
+      </label>
+      <span id="pScore">0 / 0 correct</span>
+    </div>
+    <div class="panel">
+      <div class="tag" id="pTag"></div>
+      <div class="question" id="pQuestion"></div>
+      <div class="answer-row" id="pNumeric">
+        <input id="pInput" inputmode="decimal" autocomplete="off" placeholder="your answer">
+        <span id="pUnit" class="muted"></span>
+        <button class="btn primary" id="pCheck">Check</button>
+      </div>
+      <div class="options" id="pOptions"></div>
+      <div class="feedback" id="pFeedback" hidden>
+        <div class="verdict" id="pVerdict"></div>
+        <ol class="steps" id="pSteps"></ol>
+        <div style="margin-top:14px"><button class="btn primary" id="pNext">Next question</button></div>
+      </div>
+    </div>
+    <p class="muted">Use 27 ft per hPa (your question bank's figure); answers worked out with 30 are accepted too.
+      Press Enter to check and Enter again for the next question.</p>
+  </section>
+</main>
+
+<script>
+const FT_PER_HPA = 27;
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("en-US");
+const signed = n => (n >= 0 ? "+" : "−") + fmt(Math.abs(n));
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const SVG = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(SVG, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function arrowDefs(svg) {
+  const defs = el("defs", {});
+  for (const c of ["qfe", "qnh", "std", "bad"]) {
+    const m = el("marker", { id: "arrow-" + c, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+    m.appendChild(el("path", { d: "M0,0 L10,5 L0,10 z", fill: `var(--${c})` }));
+    defs.appendChild(m);
+  }
+  svg.appendChild(defs);
+}
+
+// ------------------------------------------------------------------ tabs
+function showTab(practice) {
+  $("learn").hidden = practice;
+  $("practice").hidden = !practice;
+  $("tabLearn").setAttribute("aria-selected", String(!practice));
+  $("tabPractice").setAttribute("aria-selected", String(practice));
+  if (practice && !current) nextQuestion();
+}
+$("tabLearn").onclick = () => showTab(false);
+$("tabPractice").onclick = () => showTab(true);
+
+// -------------------------------------------------------------- explorer
+const ex = { qnh: 1003, elev: 700, alt: 2500, knob: 1003 };
+
+function drawExplorer() {
+  const svg = $("explorer");
+  svg.innerHTML = "";
+  arrowDefs(svg);
+  const stdFt = -(1013 - ex.qnh) * FT_PER_HPA;  // height of the 1013 hPa level above MSL
+  // Scale to the current values so the datums near the ground don't get squashed.
+  const top = 14, bottom = 366, maxFt = Math.max(ex.alt + 700, 2500), minFt = Math.min(stdFt, 0) - 700;
+  const y = ft => top + (maxFt - ft) / (maxFt - minFt) * (bottom - top);
+  const coast = 130, plateau = 220;
+
+  svg.appendChild(el("rect", { x: 0, y: y(0), width: coast, height: bottom - y(0) + 20, fill: "var(--sea)" }));
+  svg.appendChild(el("polygon", {
+    points: `0,${y(minFt + 300)} ${coast - 10},${y(minFt + 300)} ${coast},${y(0)} ${plateau},${y(ex.elev)} 700,${y(ex.elev)} 700,400 0,400`,
+    fill: "var(--ground)", stroke: "var(--ground-edge)",
+  }));
+  svg.appendChild(el("rect", { x: 250, y: y(ex.elev) - 3, width: 130, height: 3, fill: "var(--runway)" }));
+
+  // Datum lines
+  const datums = [
+    { ft: 0, color: "qnh", label: "MSL: zero for QNH", dash: "" },
+    { ft: ex.elev, color: "qfe", label: "Aerodrome: zero for QFE", dash: "6 4" },
+    { ft: stdFt, color: "std", label: "1013 hPa level: zero for FL", dash: "2 4" },
+  ];
+  for (const d of datums) {
+    svg.appendChild(el("line", { x1: 0, x2: 700, y1: y(d.ft), y2: y(d.ft), stroke: `var(--${d.color})`, "stroke-width": 1.5, "stroke-dasharray": d.dash }));
+  }
+  // Labels right-aligned before the arrows, nudged apart so they don't overlap.
+  const labels = datums.map(d => ({ ...d, ly: y(d.ft) - 4 })).sort((a, b) => a.ly - b.ly);
+  for (let i = 1; i < labels.length; i++) {
+    if (labels[i].ly - labels[i - 1].ly < 14) labels[i].ly = labels[i - 1].ly + 14;
+  }
+  for (const l of labels) {
+    svg.appendChild(el("text", { x: 455, y: l.ly, "text-anchor": "end", fill: `var(--${l.color})`, "font-weight": 600 }, l.label));
+  }
+
+  // Aircraft and its reading arrows
+  const ay = y(ex.alt);
+  svg.appendChild(el("line", { x1: 330, x2: 700, y1: ay, y2: ay, stroke: "var(--muted)", "stroke-dasharray": "1 3" }));
+  svg.appendChild(el("text", { x: 316, y: ay + 7, "text-anchor": "middle", style: "font-size:22px", fill: "var(--text)" }, "✈"));
+  const arrows = [
+    { x: 490, from: ex.elev, color: "qfe", tag: "height" },
+    { x: 560, from: 0, color: "qnh", tag: "altitude" },
+    { x: 640, from: stdFt, color: "std", tag: "press. alt" },
+  ];
+  for (const a of arrows) {
+    const len = ex.alt - a.from;
+    if (Math.abs(y(a.from) - ay) > 4) {
+      svg.appendChild(el("line", { x1: a.x, x2: a.x, y1: y(a.from), y2: ay, stroke: `var(--${a.color})`, "stroke-width": 2.5, "marker-end": `url(#arrow-${a.color})` }));
+    }
+    svg.appendChild(el("text", { x: a.x, y: ay - 8, "text-anchor": "middle", fill: `var(--${a.color})`, "font-weight": 700 }, fmt(len)));
+    svg.appendChild(el("text", { x: a.x, y: Math.min(Math.max(y(a.from), ay) + 14, bottom + 10), "text-anchor": "middle", fill: `var(--${a.color})` }, a.tag));
+  }
+}
+
+function updateExplorer() {
+  ex.qnh = +$("exQnh").value;
+  ex.elev = +$("exElev").value;
+  $("exAlt").min = ex.elev;
+  ex.alt = Math.max(+$("exAlt").value, ex.elev);
+  $("exAlt").value = ex.alt;
+
+  const qfe = ex.qnh - ex.elev / FT_PER_HPA;
+  const pa = ex.alt + (1013 - ex.qnh) * FT_PER_HPA;
+  $("exQnhOut").textContent = ex.qnh + " hPa";
+  $("exElevOut").textContent = fmt(ex.elev) + " ft";
+  $("exAltOut").textContent = ex.alt === ex.elev ? "on ground" : fmt(ex.alt) + " ft";
+
+  $("roQfe").textContent = Math.round(qfe);
+  $("roQnh").textContent = ex.qnh;
+  $("roH").textContent = fmt(ex.alt - ex.elev) + " ft";
+  $("roA").textContent = fmt(ex.alt) + " ft";
+  $("roP").textContent = fmt(pa) + " ft";
+  $("roFl").textContent = pa >= 0 ? `(≈ FL${String(Math.round(pa / 100)).padStart(3, "0")})` : "";
+  $("roHCalc").textContent = `QFE = ${ex.qnh} − ${fmt(ex.elev)}÷27 ≈ ${qfe.toFixed(0)}. Height = ${fmt(ex.alt)} − ${fmt(ex.elev)}`;
+  $("roACalc").textContent = `Altitude = height + elevation`;
+  $("roPCalc").textContent = `${fmt(ex.alt)} + (1013 − ${ex.qnh}) × 27 = ${fmt(ex.alt)} ${ex.qnh <= 1013 ? "+" : "−"} ${fmt(Math.abs((1013 - ex.qnh) * FT_PER_HPA))}`;
+  drawExplorer();
+  updateKnob();
+}
+
+function updateKnob() {
+  const reading = ex.alt + (ex.knob - ex.qnh) * FT_PER_HPA;
+  $("knobWindow").textContent = Math.round(ex.knob) + " hPa";
+  $("knobReading").textContent = fmt(reading) + " ft";
+  const qfe = Math.round(ex.qnh - ex.elev / FT_PER_HPA);
+  const diff = Math.round(ex.knob) - ex.qnh;
+  let note;
+  if (Math.round(ex.knob) === ex.qnh) note = "This is QNH: the reading is your altitude.";
+  else if (Math.round(ex.knob) === 1013) note = `This is standard: the reading is pressure altitude. That's ${signed(1013 - ex.qnh)} hPa from QNH, so ${signed(diff * FT_PER_HPA)} ft.`;
+  else if (Math.round(ex.knob) === qfe) note = `This is (rounded) QFE: the reading is your height above the aerodrome. That's ${signed(diff)} hPa from QNH.`;
+  else note = `${signed(diff)} hPa from QNH → reading ${signed(diff * FT_PER_HPA)} ft from your altitude (${diff} × 27).`;
+  $("knobNote").textContent = note;
+}
+
+$("exQnh").value = ex.qnh; $("exElev").value = ex.elev; $("exAlt").value = ex.alt;
+for (const id of ["exQnh", "exElev", "exAlt"]) $(id).oninput = () => {
+  if (id === "exQnh") ex.knob = +$("exQnh").value;
+  updateExplorer();
+};
+$("knobDown").onclick = () => { ex.knob = Math.round(ex.knob) - 1; updateKnob(); };
+$("knobUp").onclick = () => { ex.knob = Math.round(ex.knob) + 1; updateKnob(); };
+document.querySelectorAll("[data-set]").forEach(b => b.onclick = () => {
+  const s = b.dataset.set;
+  ex.knob = s === "qnh" ? ex.qnh : s === "std" ? 1013 : Math.round(ex.qnh - ex.elev / FT_PER_HPA);
+  updateKnob();
+});
+
+// ---------------------------------------------------------- high to low
+function updateH2L() {
+  const A = +$("hlA").value, B = +$("hlB").value, ind = +$("hlInd").value;
+  $("hlAOut").textContent = A + " hPa";
+  $("hlBOut").textContent = B + " hPa";
+  $("hlIndOut").textContent = fmt(ind) + " ft";
+  const trueAlt = ind - (A - B) * FT_PER_HPA;
+
+  const svg = $("h2l");
+  svg.innerHTML = "";
+  arrowDefs(svg);
+  // Vertical scale is exaggerated around the two levels so the slope is visible.
+  const top = 40, bottom = 240, hi = Math.max(ind, trueAlt) + 500, lo = Math.min(ind, trueAlt) - 500;
+  const y = ft => top + (hi - ft) / (hi - lo) * (bottom - top);
+  svg.appendChild(el("text", { x: 60, y: 18, fill: "var(--muted)", "font-weight": 700 }, `Departure: QNH ${A}`));
+  svg.appendChild(el("text", { x: 640, y: 18, "text-anchor": "end", fill: "var(--muted)", "font-weight": 700 }, `Here: QNH ${B}`));
+  // Where the pilot thinks they are
+  svg.appendChild(el("line", { x1: 60, x2: 640, y1: y(ind), y2: y(ind), stroke: "var(--muted)", "stroke-dasharray": "5 4" }));
+  svg.appendChild(el("text", { x: 60, y: y(ind) - 8, fill: "var(--muted)" }, `${fmt(ind)} ft AMSL: where you think you are`));
+  // Path along the pressure level
+  svg.appendChild(el("line", { x1: 60, x2: 600, y1: y(ind), y2: y(trueAlt), stroke: "var(--std)", "stroke-width": 2.5 }));
+  svg.appendChild(el("text", { x: 330, y: (y(ind) + y(trueAlt)) / 2 + (trueAlt < ind ? 22 : -14), "text-anchor": "middle", fill: "var(--std)" }, "flight path: altimeter reads " + fmt(ind) + " ft the whole way"));
+  svg.appendChild(el("text", { x: 612, y: y(trueAlt) + 7, "text-anchor": "middle", style: "font-size:22px", fill: "var(--text)" }, "✈"));
+  svg.appendChild(el("text", { x: 612, y: y(trueAlt) + (trueAlt < ind ? 26 : -14), "text-anchor": "middle", fill: "var(--qnh)", "font-weight": 700 }, `true ${fmt(trueAlt)} ft`));
+  if (trueAlt !== ind) {
+    svg.appendChild(el("line", { x1: 665, x2: 665, y1: y(ind), y2: y(trueAlt), stroke: "var(--bad)", "stroke-width": 2, "marker-end": "url(#arrow-bad)" }));
+    svg.appendChild(el("text", { x: 672, y: (y(ind) + y(trueAlt)) / 2 + 4, fill: "var(--bad)", "font-weight": 700 }, fmt(Math.abs(ind - trueAlt))));
+  }
+
+  const d = A - B;
+  $("hlText").innerHTML = d === 0
+    ? "Same pressure: the altimeter is right."
+    : `Your window shows ${A} but should show ${B}: that's ${Math.abs(d)} hPa too ${d > 0 ? "high" : "low"}, so the reading is ` +
+      `${fmt(Math.abs(d) * FT_PER_HPA)} ft too ${d > 0 ? "high" : "low"}. True altitude = ${fmt(ind)} ${d > 0 ? "−" : "+"} ${Math.abs(d)} × 27 = <b>${fmt(trueAlt)} ft</b>` +
+      (d > 0 ? ". You are lower than you think." : ". You are higher than you think (low to high).");
+}
+$("hlA").value = 1022; $("hlB").value = 1004; $("hlInd").value = 3000;
+for (const id of ["hlA", "hlB", "hlInd"]) $(id).oninput = updateH2L;
+
+// ------------------------------------------------------ density altitude
+function updateDA() {
+  const elev = +$("daElev").value, qnh = +$("daQnh").value, oat = +$("daOat").value;
+  $("daElevOut").textContent = fmt(elev) + " ft";
+  $("daQnhOut").textContent = qnh + " hPa";
+  $("daOatOut").textContent = oat + " °C";
+  const pa = elev + (1013 - qnh) * FT_PER_HPA;
+  const isa = 15 - 2 * pa / 1000;
+  const dev = oat - isa;
+  const da = pa + 120 * dev;
+  $("daSteps").innerHTML = [
+    `Pressure altitude = ${fmt(elev)} + (1013 − ${qnh}) × 27 = <b>${fmt(pa)} ft</b>`,
+    `ISA temperature there = 15 − 2 × ${(pa / 1000).toFixed(1)} = <b>${isa.toFixed(1)} °C</b> (ISA drops 2 °C per 1000 ft)`,
+    `Deviation from ISA = ${oat} − ${isa.toFixed(1)} = <b>${dev >= 0 ? "+" : ""}${dev.toFixed(1)} °C</b>`,
+    `Density altitude ≈ ${fmt(pa)} + 120 × ${dev.toFixed(1)} = <b>${fmt(da)} ft</b> (120 ft per °C)` +
+      (da - elev > 1000 ? `: the aeroplane performs as if it were ${fmt(da - elev)} ft higher.` : ""),
+  ].map(s => `<li>${s}</li>`).join("");
+}
+$("daElev").value = 1500; $("daQnh").value = 1008; $("daOat").value = 30;
+for (const id of ["daElev", "daQnh", "daOat"]) $(id).oninput = updateDA;
+
+// --------------------------------------------------------------- practice
+// Calculation generators return { tag, text, unit, f(ftPerHpa) -> answer, tol, steps }.
+// Answers are accepted anywhere between the 27 and 30 ft/hPa results, ± tol.
+function knobSteps(fromLabel, from, to, start, startLabel) {
+  const d = to - from;
+  return [
+    `${fromLabel}: the window goes from ${from} to ${to}, a change of ${signed(d)} hPa.`,
+    `Window ${d > 0 ? "up" : "down"}, reading ${d > 0 ? "up" : "down"}: ${signed(d)} × 27 = ${signed(d * 27)} ft.`,
+    `${startLabel} ${fmt(start)} ${d >= 0 ? "+" : "−"} ${fmt(Math.abs(d * 27))} = <b>${fmt(start + d * 27)} ft</b>.`,
+  ];
+}
+
+const CALCS = [
+  function qfeFromQnh() {
+    const elev = ri(2, 30) * 50, qnh = ri(995, 1030);
+    return {
+      tag: "QNH → QFE", unit: "hPa", tol: 1,
+      text: `Aerodrome elevation is ${fmt(elev)} ft and QNH is ${qnh} hPa. What is the QFE?`,
+      f: k => qnh - elev / k,
+      steps: [
+        `Pressure drops about 1 hPa for every 27 ft you climb.`,
+        `The aerodrome is ${fmt(elev)} ft above sea level: ${fmt(elev)} ÷ 27 ≈ ${(elev / 27).toFixed(1)} hPa.`,
+        `QFE (pressure at the aerodrome) is lower than QNH (pressure at sea level): ${qnh} − ${(elev / 27).toFixed(1)} ≈ <b>${Math.round(qnh - elev / 27)} hPa</b>.`,
+      ],
+    };
+  },
+  function qnhFromQfe() {
+    const elev = ri(2, 30) * 50, qfe = ri(975, 1015);
+    return {
+      tag: "QFE → QNH", unit: "hPa", tol: 1,
+      text: `QFE is ${qfe} hPa at an aerodrome ${fmt(elev)} ft above sea level. What is the QNH?`,
+      f: k => qfe + elev / k,
+      steps: [
+        `QNH is the pressure brought down to sea level, so it is higher than QFE.`,
+        `${fmt(elev)} ft ÷ 27 ≈ ${(elev / 27).toFixed(1)} hPa between the aerodrome and sea level.`,
+        `QNH = ${qfe} + ${(elev / 27).toFixed(1)} ≈ <b>${Math.round(qfe + elev / 27)} hPa</b>.`,
+      ],
+    };
+  },
+  function heightFromAltitude() {
+    const elev = ri(2, 40) * 50, alt = elev + ri(5, 40) * 100;
+    const text = pick([
+      `Your altimeter is set to QNH and reads ${fmt(alt)} ft. You are over an aerodrome with elevation ${fmt(elev)} ft. What is your height above the aerodrome?`,
+      `Overhead an aerodrome (elevation ${fmt(elev)} ft) the altimeter reads ${fmt(alt)} ft on QNH. You now set the aerodrome QFE. What does it read?`,
+    ]);
+    return {
+      tag: "Altitude → height", unit: "ft", tol: 5, text,
+      f: () => alt - elev,
+      steps: [
+        `On QNH the zero is sea level, so ${fmt(alt)} ft is your altitude.`,
+        `On QFE the zero is the aerodrome, which is ${fmt(elev)} ft above sea level.`,
+        `Height = altitude − elevation = ${fmt(alt)} − ${fmt(elev)} = <b>${fmt(alt - elev)} ft</b>. No hPa conversion needed.`,
+      ],
+    };
+  },
+  function pressureAltitudeGround() {
+    const elev = ri(0, 30) * 50;
+    let qnh; do qnh = ri(985, 1035); while (qnh === 1013);
+    return {
+      tag: "Pressure altitude", unit: "ft", tol: 15,
+      text: `Aerodrome elevation ${fmt(elev)} ft, QNH ${qnh} hPa. What is the pressure altitude of the aerodrome?`,
+      f: k => elev + (1013 - qnh) * k,
+      steps: [
+        `Pressure altitude is what the altimeter reads with 1013 set. On the ground with QNH set, it reads ${fmt(elev)} ft.`,
+        ...knobSteps("Set 1013 instead of QNH", qnh, 1013, elev, "Pressure altitude ="),
+        qnh < 1013 ? `Low QNH → pressure altitude higher than elevation.` : `High QNH → pressure altitude lower than elevation.`,
+      ],
+    };
+  },
+  function flightLevelReading() {
+    const alt = ri(20, 60) * 100;
+    let qnh; do qnh = ri(985, 1035); while (qnh === 1013);
+    return {
+      tag: "Altitude → FL", unit: "ft", tol: 15,
+      text: `You are cruising at ${fmt(alt)} ft on QNH ${qnh} hPa. What will the altimeter read when you set 1013?`,
+      f: k => alt + (1013 - qnh) * k,
+      steps: knobSteps("Set 1013 instead of QNH", qnh, 1013, alt, "Reading ="),
+    };
+  },
+  function altitudeFromFL() {
+    const fl = pick([35, 45, 55, 65, 75, 85]);
+    let qnh; do qnh = ri(985, 1035); while (qnh === 1013);
+    return {
+      tag: "FL → altitude", unit: "ft", tol: 15,
+      text: `You are at FL${String(fl).padStart(3, "0")}. The regional QNH is ${qnh} hPa. What is your altitude above mean sea level?`,
+      f: k => fl * 100 + (qnh - 1013) * k,
+      steps: [
+        `At FL${String(fl).padStart(3, "0")} the altimeter reads ${fmt(fl * 100)} ft with 1013 set. Altitude is what it would read on QNH.`,
+        ...knobSteps("Set QNH instead of 1013", 1013, qnh, fl * 100, "Altitude ="),
+      ],
+    };
+  },
+  function terrainClearance() {
+    const fl = pick([35, 45, 55, 65]), qnh = ri(985, 1008);
+    const alt = fl * 100 + (qnh - 1013) * 27;
+    const terrain = Math.round((alt - ri(3, 12) * 100) / 50) * 50;
+    return {
+      tag: "Terrain clearance", unit: "ft", tol: 15,
+      text: `You fly at FL${String(fl).padStart(3, "0")} in an area where QNH is ${qnh} hPa. The highest ground on your route is ${fmt(terrain)} ft AMSL. What is your clearance above it?`,
+      f: k => fl * 100 + (qnh - 1013) * k - terrain,
+      steps: [
+        `First find your real altitude: FL${String(fl).padStart(3, "0")} means ${fmt(fl * 100)} ft with 1013 set.`,
+        ...knobSteps("Switch to QNH", 1013, qnh, fl * 100, "Altitude ="),
+        `Clearance = ${fmt(alt)} − ${fmt(terrain)} = <b>${fmt(alt - terrain)} ft</b>. Low QNH means a flight level is lower than its number suggests.`,
+      ],
+    };
+  },
+  function highToLow() {
+    const A = ri(1012, 1035), B = A - ri(6, 25), ind = ri(20, 50) * 100;
+    return {
+      tag: "High to low", unit: "ft", tol: 15,
+      text: `You set QNH ${A} hPa at departure and forgot to update it. The QNH where you are now is ${B} hPa. The altimeter reads ${fmt(ind)} ft. What is your true altitude?`,
+      f: k => ind - (A - B) * k,
+      steps: [
+        `The correct setting is ${B}. Your window shows ${A}: ${A - B} hPa too high.`,
+        `Window too high → reading too high by ${A - B} × 27 = ${fmt((A - B) * 27)} ft.`,
+        `True altitude = ${fmt(ind)} − ${fmt((A - B) * 27)} = <b>${fmt(ind - (A - B) * 27)} ft</b>. High to low, look out below.`,
+      ],
+    };
+  },
+  function wrongSetting() {
+    const q = ri(995, 1030), s = q + pick([-1, 1]) * ri(5, 15), r = ri(15, 45) * 100;
+    return {
+      tag: "Wrong setting", unit: "ft", tol: 15,
+      text: `The QNH is ${q} hPa, but by mistake you set ${s} hPa. The altimeter reads ${fmt(r)} ft. What is your true altitude?`,
+      f: k => r - (s - q) * k,
+      steps: [
+        `Your window is ${Math.abs(s - q)} hPa too ${s > q ? "high" : "low"} (${s} instead of ${q}).`,
+        `So the reading is ${fmt(Math.abs(s - q) * 27)} ft too ${s > q ? "high" : "low"} (${Math.abs(s - q)} × 27).`,
+        `True altitude = ${fmt(r)} ${s > q ? "−" : "+"} ${fmt(Math.abs(s - q) * 27)} = <b>${fmt(r - (s - q) * 27)} ft</b>. ` +
+          (s > q ? "Setting too high makes you lower than you think." : "Setting too low makes you higher than you think."),
+      ],
+    };
+  },
+  function densityAltitude() {
+    const elev = ri(0, 25) * 100, qnh = ri(1000, 1025), oat = ri(-5, 35);
+    const pa = elev + (1013 - qnh) * 27, isa = 15 - 2 * pa / 1000, dev = oat - isa;
+    return {
+      tag: "Density altitude", unit: "ft", tol: 80,
+      text: `Aerodrome elevation ${fmt(elev)} ft, QNH ${qnh} hPa, temperature ${oat} °C. Estimate the density altitude (120 ft per °C off ISA).`,
+      f: k => { const p = elev + (1013 - qnh) * k; return p + 120 * (oat - (15 - 2 * p / 1000)); },
+      steps: [
+        `Pressure altitude = ${fmt(elev)} + (1013 − ${qnh}) × 27 = ${fmt(pa)} ft.`,
+        `ISA temperature at ${fmt(pa)} ft = 15 − 2 × ${(pa / 1000).toFixed(1)} = ${isa.toFixed(1)} °C.`,
+        `Deviation = ${oat} − ${isa.toFixed(1)} = ${dev >= 0 ? "+" : ""}${dev.toFixed(1)} °C.`,
+        `Density altitude = ${fmt(pa)} + 120 × ${dev.toFixed(1)} = <b>${fmt(pa + 120 * dev)} ft</b>.`,
+      ],
+    };
+  },
+];
+
+const CONCEPTS = [
+  { q: "With QFE set, what does the altimeter read on the runway?",
+    options: ["Zero", "Aerodrome elevation", "Pressure altitude of the aerodrome"], correct: 0,
+    why: "QFE is the pressure at the aerodrome, so the aerodrome is the zero point." },
+  { q: "With QNH set, what does the altimeter read on the ground at the aerodrome?",
+    options: ["Aerodrome elevation", "Zero", "Pressure altitude"], correct: 0,
+    why: "QNH puts the zero at mean sea level, so on the ground it shows how high the aerodrome is above sea level." },
+  { q: "How do you find the pressure altitude of an aerodrome?",
+    options: ["Set 1013.25 hPa on the ground and read the altimeter", "Set QFE and read the altimeter", "Add QNH to the elevation"], correct: 0,
+    why: "Pressure altitude is, by definition, the reading with the standard setting 1013.25 hPa." },
+  { q: "At an aerodrome 800 ft above sea level, which is true?",
+    options: ["QNH is higher than QFE", "QFE is higher than QNH", "QNH and QFE are equal"], correct: 0,
+    why: "QFE is measured at the aerodrome, higher up, where pressure is lower. QNH is that pressure reduced to sea level, so it's higher (by about 800 ÷ 27 ≈ 30 hPa)." },
+  { q: "You turn the subscale from 1013 down to 1003 hPa. What happens to the reading?",
+    options: ["It decreases by about 270 ft", "It increases by about 270 ft", "It doesn't change"], correct: 0,
+    why: "Window down, reading down: 10 hPa × 27 ft = 270 ft." },
+  { q: "You fly from an area of high pressure to an area of low pressure without changing the altimeter setting. Your true altitude is…",
+    options: ["Lower than indicated", "Higher than indicated", "The same as indicated"], correct: 0,
+    why: "High to low, look out below: the altimeter over-reads." },
+  { q: "You fly in air much colder than ISA. Your true altitude is…",
+    options: ["Lower than indicated", "Higher than indicated", "The same as indicated"], correct: 0,
+    why: "Cold air is denser, so pressure levels are closer together. Like high to low: you are lower than the altimeter says." },
+  { q: "Climbing through the transition altitude, you should…",
+    options: ["Set 1013 hPa and report flight levels", "Set QFE", "Keep QNH and report altitudes"], correct: 0,
+    why: "Above the transition altitude vertical position is given as flight levels, which use the standard setting." },
+  { q: "Descending through the transition level, you should…",
+    options: ["Set QNH", "Set 1013 hPa", "Set QFE"], correct: 0,
+    why: "Below the transition level you use altitudes, so you set QNH." },
+  { q: "QNH is 998 hPa. Compared with your altitude, your pressure altitude is…",
+    options: ["Higher", "Lower", "The same"], correct: 0,
+    why: "QNH is below 1013, so the 1013 level is below sea level. Pressure altitude is measured from further down: higher by (1013 − 998) × 27 ≈ 405 ft." },
+  { q: "The temperature is higher than ISA. The density altitude is…",
+    options: ["Higher than the pressure altitude", "Lower than the pressure altitude", "Equal to the pressure altitude"], correct: 0,
+    why: "Warm air is thinner, so the aeroplane performs as if it were higher." },
+  { q: "Which setting gives flight levels?",
+    options: ["1013.25 hPa (QNE / standard)", "QNH", "QFE"], correct: 0,
+    why: "Flight levels are surfaces of constant pressure referenced to 1013.25 hPa." },
+];
+
+let current = null, lastKind = null, answered = false, score = 0, asked = 0;
+
+function nextQuestion() {
+  const mode = $("pMode").value;
+  const pools = mode === "calc" ? ["calc"] : mode === "concept" ? ["concept"] : ["calc", "calc", "concept"];
+  const kind = pick(pools);
+  let q;
+  if (kind === "calc") {
+    let gen;
+    do gen = pick(CALCS); while (gen.name === lastKind && CALCS.length > 1);
+    lastKind = gen.name;
+    q = { kind, ...gen() };
+  } else {
+    let c;
+    do c = pick(CONCEPTS); while (c.q === lastKind);
+    lastKind = c.q;
+    // Shuffle options, remembering where the correct one lands.
+    const order = c.options.map((_, i) => i).sort(() => Math.random() - .5);
+    q = { kind, tag: "Concept", text: c.q, options: order.map(i => c.options[i]), correct: order.indexOf(c.correct), why: c.why };
+  }
+  current = q;
+  answered = false;
+  $("pTag").textContent = q.tag;
+  $("pQuestion").textContent = q.text;
+  $("pFeedback").hidden = true;
+  $("pNumeric").hidden = kind !== "calc";
+  $("pOptions").innerHTML = "";
+  if (kind === "calc") {
+    $("pInput").value = "";
+    $("pUnit").textContent = q.unit;
+    $("pInput").focus();
+  } else {
+    q.options.forEach((text, i) => {
+      const b = document.createElement("button");
+      b.className = "option";
+      b.textContent = text;
+      b.onclick = () => checkConcept(i);
+      $("pOptions").appendChild(b);
+    });
+  }
+}
+
+function finish(ok, verdictHtml, steps) {
+  answered = true;
+  asked++;
+  if (ok) score++;
+  $("pScore").textContent = `${score} / ${asked} correct`;
+  $("pVerdict").className = "verdict " + (ok ? "ok" : "no");
+  $("pVerdict").innerHTML = verdictHtml;
+  $("pSteps").innerHTML = steps.map(s => `<li>${s}</li>`).join("");
+  $("pFeedback").hidden = false;
+  $("pNext").focus();
+}
+
+function checkCalc() {
+  if (answered || !current || current.kind !== "calc") return;
+  const raw = $("pInput").value.replace(/,/g, "").replace(/[^0-9.\-−]/g, "").replace("−", "-");
+  if (raw === "" || isNaN(+raw)) { $("pInput").focus(); return; }
+  const v = +raw;
+  const a27 = current.f(27), a30 = current.f(30);
+  const lo = Math.min(a27, a30) - current.tol, hi = Math.max(a27, a30) + current.tol;
+  const ok = v >= lo && v <= hi;
+  let answer = `${fmt(a27)} ${current.unit}`;
+  if (Math.abs(Math.round(a30) - Math.round(a27)) >= 5) answer += ` (${fmt(a30)} with 30 ft/hPa, also accepted)`;
+  finish(ok, (ok ? "Correct. " : `Not quite: you said ${fmt(v)}. `) + `Answer: ${answer}.`, current.steps);
+}
+
+function checkConcept(i) {
+  if (answered) return;
+  const ok = i === current.correct;
+  [...$("pOptions").children].forEach((b, j) => {
+    if (j === current.correct) b.classList.add("right");
+    else if (j === i) b.classList.add("wrong");
+  });
+  finish(ok, ok ? "Correct." : "Not quite.", [current.why]);
+}
+
+$("pCheck").onclick = checkCalc;
+$("pNext").onclick = nextQuestion;
+$("pMode").onchange = nextQuestion;
+$("pInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); checkCalc(); }
+});
+document.addEventListener("keydown", e => {
+  if ($("practice").hidden || e.key !== "Enter" || !answered || e.target === $("pNext")) return;
+  e.preventDefault();
+  nextQuestion();
+});
+
+updateExplorer();
+updateH2L();
+updateDA();
+</script>
+</body>
+</html>
